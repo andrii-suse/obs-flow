@@ -22,10 +22,11 @@ We adopt an automated, convention-based resolution model managed by `obs-flow` a
 
 For an OBS package `PKG` within project `P1:P2:...:Pn`:
 
-1. **Canonical Branch Reference (`obs/` Namespace) and Regular Branches:**
+1. **Canonical Branch Reference (`obs/` Namespace) and Globally Namespaced Branches:**
    The target packaging branch is canonicalized under the `obs/` namespace using comma-separated project segments:
    `refs/heads/obs/P1,P2,...,Pn`
    *(e.g., `refs/heads/obs/openSUSE,infrastructure,MirrorCache`)*.
+   This effectively introduces **globally namespaced branches**: a branch ref has a universal, self-describing meaning across the entire forge. An `obs/` packaging branch may coexist across multiple repositories (e.g., in developer forks or parent repositories) for staging, inspection, or cherry-picking convenience, but Longest Prefix Match (Rule 2) guarantees that it is build-active in exactly one authoritative repository.
    Standard Git branches (`main`, `master`, `dev`, `testing`, `feature/*`) are fully supported for ordinary development, staging, and upstream collaboration, but remain completely unbound from OBS and have no direct effect on package builds.
 
 2. **Longest Prefix Match (LPM):**
@@ -81,6 +82,7 @@ For project `openSUSE:infrastructure:MirrorCache` and package `mirrorcache-backe
 - Zero modifications required for OBS core: `bs_srcserver` needs no schema changes, no speculative probing, and no custom query parameters.
 - Rebuilds, package branching (`osc branch`), and manual source service runs work seamlessly via standard HTTP redirects.
 - Standard Git workflow branches (`main`, `dev`) remain untangled from OBS packaging branches.
+- Establishes globally namespaced packaging branches (`obs/...`) that are universally self-describing, portable across forks, and unambiguous in Pull Requests.
 - Eliminates static `GitMapping` database tables and their associated configuration entropy in `obs-flow`, moving to convention-based project/package resolution.
 
 **Negative:**
