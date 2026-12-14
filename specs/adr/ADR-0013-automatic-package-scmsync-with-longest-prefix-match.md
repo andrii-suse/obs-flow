@@ -1,0 +1,110 @@
+---
+id: ADR-0013
+date: 2026-12-14
+status: proposed
+agreed_by: []
+---
+
+# ADR-0013: Automatic Package SCMSync with Longest Prefix Match and Smart Redirector
+
+## Context
+OBS packages integrated with Git traditionally store explicit repository URLs and branch names in their `<scmsync>` XML metadata.
+In `obs-flow`, routing currently relies on static `GitMapping` database records mapping `(owner, repo, branch)` to either a project or a package.
+This creates significant operational friction and configuration entropy:
+- **Configuration Entropy in `GitMapping`:** Static mappings require manual administration or fragile periodic scraping (`sync_gitea`), suffer from stale entries and bit rot, and inevitably desynchronize from actual forge and OBS repository states.
+- Hardcoded URLs drift or break when forge domains migrate or repositories are reorganized.
+- Multi-level OBS project hierarchies (`A:B:C`) do not map cleanly to 2-level Git forge namespaces (`org/repo`).
+- Forcing a dedicated forge organization for every subproject causes severe repository sprawl, while forcing all packages into a single root organization creates permission and namespace collisions.
+- Requiring the OBS backend (`bs_srcserver`) to probe candidate organizations dynamically introduces network latency, schema breakage, and repository hijacking vulnerabilities.
+
+## Decision
+We adopt an automated, convention-based resolution model managed by `obs-flow` and a Smart Git HTTP Redirector, using a longest-prefix-match (LPM) cascade for OBS packages.
+
+For an OBS package `PKG` within project `P1:P2:...:Pn`:
+
+1. **Canonical Branch Reference (`obs/` Namespace) and Regular Branches:**
+   The target packaging branch is canonicalized under the `obs/` namespace using comma-separated project segments:
+   `refs/heads/obs/P1,P2,...,Pn`
+   *(e.g., `refs/heads/obs/openSUSE,infrastructure,MirrorCache`)*.
+   Standard Git branches (`main`, `master`, `dev`, `testing`, `feature/*`) are fully supported for ordinary development, staging, and upstream collaboration, but remain completely unbound from OBS and have no direct effect on package builds.
+
+2. **Longest Prefix Match (LPM):**
+   The authoritative forge repository is resolved by evaluating candidate forge organizations from longest to shortest prefix:
+   `P1-P2-...-Pn/PKG`, `P1-P2-...-Pn-1/PKG`, down to `P1/PKG`.
+   The longest existing organization hosting the repository and canonical packaging branch is authoritative.
+
+3. **Personal User Projects (`home:` Namespace):**
+   For personal development projects matching `home:<user>:...`, the `home:` prefix is stripped and candidate evaluation terminates at the user's personal account (`<user>/PKG.git`).
+
+4. **Security Guard (Organization Creation Control):**
+   To prevent inverted repository shadowing (where an attacker creates a more specific sub-organization to hijack a package), self-service organization creation on the Git forge is disabled. Organization creation is strictly restricted to authenticated users who possess write or maintainer permissions for the corresponding project segment in OBS.
+
+5. **Smart Git HTTP Redirector (Zero OBS Core Modification):**
+   OBS package metadata (`_meta`) stores canonical virtual URLs retaining native project delimiters:
+   `<scmsync>https://<forge-host>/<project>/<package>.git#obs/<project-commas></scmsync>`
+   A lightweight Git HTTP Smart Redirector intercepts incoming Git requests and responds with an `HTTP 307 Temporary Redirect` to the resolved authoritative organization path (`<resolved-org>/<package>.git`).
+   OBS backend (`bs_srcserver`), build workers, and package branching (`osc branch`) operate standard Git clones and pulls through standard HTTP redirects without requiring modifications to OBS core schema or APIs.
+
+6. **Shadowing Guard (Enforcement Mechanism Deferred):**
+   If a push or PR targets a parent or shorter-prefix repository while a longer-matching authoritative repository exists, the event is strictly non-authoritative and will not trigger OBS package synchronization or builds.
+   This document establishes the non-authoritative invariant, but deliberately defers the specific enforcement mechanism (e.g., synchronous Git wire-level rejection via a `pre-receive` hook versus asynchronous PR/commit status check blocking) to a follow-up ADR.
+
+7. **Exclusive `obs-flow` Scope:**
+   `obs-flow` strictly manages packages whose `<scmsync>` metadata adheres to the canonical convention. Legacy packages using arbitrary custom URLs or legacy source services remain outside `obs-flow`'s management boundary and must be migrated or handled via traditional OBS tooling (`osc`).
+
+8. **Elimination of `GitMapping` Configuration Entropy:**
+   Because `obs-flow` strictly limits its scope to packages adhering to the automatic convention (Rule 7), static `GitMapping` database tables are completely eliminated for package management. Package identity, webhook routing, and PR targets are computed deterministically on the fly from the Git ref and repository path, eliminating database drift and manual maintenance overhead.
+
+9. **Branch Aliases and Client Ergonomics:**
+   To preserve developer ergonomics, a separate document will specify alias resolution mechanisms (e.g., human-friendly shortcuts like `factory` or `leap-16.0`). These aliases may be resolved client-side via the `flow` CLI and Git helpers or expanded server-side by the Smart Redirector, while the canonical `obs/P1,P2,...,Pn` notation remains the authoritative contract for OBS synchronization.
+
+### Concrete Example
+For project `openSUSE:infrastructure:MirrorCache` and package `mirrorcache-backend`:
+- **Canonical Branch:** `refs/heads/obs/openSUSE,infrastructure,MirrorCache`
+- **Candidate Organizations:**
+  1. `openSUSE-infrastructure-MirrorCache`
+  2. `openSUSE-infrastructure`
+  3. `openSUSE`
+- If `openSUSE-infrastructure/mirrorcache-backend.git` exists, it wins over `openSUSE/mirrorcache-backend.git`.
+- A clone or fetch to:
+  `GET /openSUSE:infrastructure:MirrorCache/mirrorcache-backend.git/info/refs`
+  is redirected via HTTP 307 to:
+  `https://src.opensuse.org/openSUSE-infrastructure/mirrorcache-backend.git/info/refs`
+- Pushes to `openSUSE/mirrorcache-backend.git` targeting this branch do not trigger synchronization because `openSUSE-infrastructure` is authoritative; notification or rejection is handled according to the deferred enforcement policy.
+
+## Consequences
+
+**Positive:**
+- Eliminates manual URL configuration and drift across thousands of distro packages.
+- Teams share root organizations by default and spin off sub-organizations only when autonomous permissions are required.
+- Prevents repository shadowing and hijacking by locking forge organization creation to OBS project maintainer ACLs.
+- Zero modifications required for OBS core: `bs_srcserver` needs no schema changes, no speculative probing, and no custom query parameters.
+- Rebuilds, package branching (`osc branch`), and manual source service runs work seamlessly via standard HTTP redirects.
+- Standard Git workflow branches (`main`, `dev`) remain untangled from OBS packaging branches.
+- Eliminates static `GitMapping` database tables and their associated configuration entropy in `obs-flow`, moving to convention-based project/package resolution.
+
+**Negative:**
+- Requires deploying a lightweight Smart HTTP Redirector at the Git forge ingress.
+- Forge organization creation must be restricted and gated through OBS project maintainer permissions.
+- Legacy packages with non-standard Git configurations must be migrated before being managed through `obs-flow`.
+
+## Considered Options
+
+- **Targeted `&org=` Parameter in OBS Core** - Proposed passing the resolved organization directly in the trigger API call.
+  Rejected because it fails to support autonomous OBS rebuilds, breaks `osc branch`, and requires extensive modifications to OBS backend source controllers.
+- **Dynamic Probing Inside OBS Core (`bs_srcserver`)** - Evaluates candidate URLs on the fly inside OBS.
+  Rejected because speculative network probing slows source server workers, breaks schema validators, and introduces security vulnerabilities.
+- **Rewriting Package `_meta` XML on Every Sync** - Has `obs-flow` rewrite `<scmsync>` before triggering sync.
+  Rejected due to revision churn, metadata locking conflicts, and unnecessary round-trips.
+- **Raw Project Names in Git Branches** - Uses `refs/heads/P1,P2,...,Pn` without a namespace.
+  Rejected due to collisions with standard Git branches (e.g., `Factory`, `dev`, `release`).
+- **Silent Noop on Shadowed Pushes** - Silently ignores pushes to shadowed repositories.
+  Rejected because it breaks developer experience by returning `exit code 0` without triggering builds or providing feedback.
+
+## Assumptions
+- The Git forge supports HTTP redirects (`301`/`307`) for Git smart HTTP traffic.
+- Forge organization creation can be disabled for general users and automated via OBS maintainer ACL verification.
+- Internal organization names map colons to single hyphens (`-`) and literal project hyphens are doubled (`--`) to ensure deterministic, collision-free decoding.
+- Repository provisioning and lifecycle (how repos are created) is managed independently and is out of scope for this decision.
+- Branch alias definitions and client ergonomic shortcuts are out of scope for this foundational ADR and will be defined in a separate specification.
+- The specific enforcement mechanism for shadowed pushes (wire-level hook rejection vs. PR status blocking) will be decided in a dedicated follow-up ADR.
