@@ -5,10 +5,10 @@ status: proposed
 agreed_by: []
 ---
 
-# ADR-0013: Automatic Package SCMSync with Longest Prefix Match and Smart Redirector
+# ADR-0013: Automatic Git Mapping with Longest Prefix Match and Smart Redirector
 
 ## Context
-OBS packages integrated with Git traditionally store explicit repository URLs and branch names in their `<scmsync>` XML metadata.
+OBS packages integrated with Git traditionally store explicit repository URLs and branch names in package metadata (such as `<scmsync>` XML).
 In `obs-flow`, routing currently relies on static `GitMapping` database records mapping `(owner, repo, branch)` to either a project or a package.
 This creates significant operational friction and configuration entropy:
 - **Configuration Entropy in `GitMapping`:** Static mappings require manual administration or fragile periodic scraping (`sync_gitea`), suffer from stale entries and bit rot, and inevitably desynchronize from actual forge and OBS repository states.
@@ -18,7 +18,7 @@ This creates significant operational friction and configuration entropy:
 - Requiring the OBS backend (`bs_srcserver`) to probe candidate organizations dynamically introduces network latency, schema breakage, and repository hijacking vulnerabilities.
 
 ## Decision
-We adopt an automated, convention-based resolution model managed by `obs-flow` and a Smart Git HTTP Redirector, using a longest-prefix-match (LPM) cascade for OBS packages.
+We adopt an automated, convention-based resolution model managed by `obs-flow`, using a longest-prefix-match (LPM) cascade for OBS packages with an optional Smart Git HTTP Redirector for virtual HTTPS project URLs.
 
 For an OBS package `PKG` within project `P1:P2:...:Pn`:
 
@@ -37,14 +37,16 @@ For an OBS package `PKG` within project `P1:P2:...:Pn`:
 3. **Personal User Projects (`home:` Namespace):**
    For personal development projects matching `home:<user>:...`, the `home:` prefix is stripped and candidate evaluation terminates at the user's personal account (`<user>/PKG.git`).
 
-4. **Security Guard (Organization Creation Control):**
-   To prevent inverted repository shadowing (where an attacker creates a more specific sub-organization to hijack a package), self-service organization creation on the Git forge is disabled. Organization creation is strictly restricted to authenticated users who possess write or maintainer permissions for the corresponding project segment in OBS.
+4. **Security Guard (Organization Creation Control and Dedicated Organizations for Critical Projects):**
+   To prevent inverted repository shadowing (where an attacker creates a more specific sub-organization to hijack a package), self-service organization creation on the Git forge is disabled; organization creation is strictly restricted to authenticated users who possess write or maintainer permissions for the corresponding project segment in OBS.
+   Furthermore, because shadowing attacks are mathematically possible only on subprojects hosted in shorter-prefix parent fallback organizations, critical distribution projects (such as `openSUSE:Factory`) must be mapped directly to their own dedicated, fully-specified forge organization (e.g., `openSUSE-Factory`). When a project's repository resides in its exact maximum-depth organization, no longer prefix can exist, completely immunizing the project against shadowing attacks.
 
-5. **Smart Git HTTP Redirector (Zero OBS Core Modification):**
-   OBS package metadata (`_meta`) stores canonical virtual URLs retaining native project delimiters:
+5. **Smart Git HTTP Redirector (Optional HTTPS Helper Component):**
+   The Smart Git HTTP Redirector is an **optional helper component for HTTPS traffic only** (SSH does not support HTTP-style redirection). The core convention and Longest Prefix Match resolution function fully without it by targeting authoritative organization paths directly (`<resolved-org>/<package>.git`).
+   When deployed, the redirector provides ergonomic convenience and decoupling: OBS package metadata (`_meta`) can store canonical virtual URLs retaining native project delimiters:
    `<scmsync>https://<forge-host>/<project>/<package>.git#obs/<project-commas></scmsync>`
-   A lightweight Git HTTP Smart Redirector intercepts incoming Git requests and responds with an `HTTP 307 Temporary Redirect` to the resolved authoritative organization path (`<resolved-org>/<package>.git`).
-   OBS backend (`bs_srcserver`), build workers, and package branching (`osc branch`) operate standard Git clones and pulls through standard HTTP redirects without requiring modifications to OBS core schema or APIs.
+   The redirector intercepts incoming HTTPS Git requests and responds with an `HTTP 307 Temporary Redirect` to the resolved authoritative organization path (`<resolved-org>/<package>.git`).
+   This allows the OBS backend (`bs_srcserver`), build workers, and package branching (`osc branch`) to operate standard Git clones and pulls via native project URLs without requiring modifications to OBS core schema or APIs, while remaining strictly optional—clients using direct resolved paths (via HTTPS or SSH) bypass the redirector entirely.
 
 6. **Shadowing Guard (Enforcement Mechanism Deferred):**
    If a push or PR targets a parent or shorter-prefix repository while a longer-matching authoritative repository exists, the event is strictly non-authoritative and will not trigger OBS package synchronization or builds.
@@ -58,6 +60,11 @@ For an OBS package `PKG` within project `P1:P2:...:Pn`:
 
 9. **Branch Aliases and Client Ergonomics:**
    To preserve developer ergonomics, a separate document will specify alias resolution mechanisms (e.g., human-friendly shortcuts like `factory` or `leap-16.0`). These aliases may be resolved client-side via the `flow` CLI and Git helpers or expanded server-side by the Smart Redirector, while the canonical `obs/P1,P2,...,Pn` notation remains the authoritative contract for OBS synchronization.
+
+10. **Architectural Decoupling (Forge & Synchronization Agnostic):**
+    This specification establishes domain addressing, branch naming, and namespace resolution contracts. It is deliberately decoupled from:
+    - **Underlying Git Forge Engine:** The mapping rules and branch conventions operate identically whether repositories are hosted on an off-the-shelf forge (e.g., Gitea, Forgejo, GitHub) or an internal/custom Git data plane.
+    - **Synchronization Timing (Synchronous vs. Asynchronous):** The routing model functions independently of whether OBS backend synchronization is performed synchronously (e.g., via wire-level `pre-receive` hooks) or asynchronously (e.g., via post-receive triggers, webhooks, or background workers). References to `<scmsync>` triggers in examples illustrate one integration path; the routing and branch contract remains authoritative across both paradigms.
 
 ### Concrete Example
 For project `openSUSE:infrastructure:MirrorCache` and package `mirrorcache-backend`:
@@ -86,7 +93,7 @@ For project `openSUSE:infrastructure:MirrorCache` and package `mirrorcache-backe
 - Eliminates static `GitMapping` database tables and their associated configuration entropy in `obs-flow`, moving to convention-based project/package resolution.
 
 **Negative:**
-- Requires deploying a lightweight Smart HTTP Redirector at the Git forge ingress.
+- If virtual project HTTPS URLs are used, requires deploying a lightweight Smart HTTP Redirector at the Git forge ingress.
 - Forge organization creation must be restricted and gated through OBS project maintainer permissions.
 - Legacy packages with non-standard Git configurations must be migrated before being managed through `obs-flow`.
 
@@ -104,7 +111,7 @@ For project `openSUSE:infrastructure:MirrorCache` and package `mirrorcache-backe
   Rejected because it breaks developer experience by returning `exit code 0` without triggering builds or providing feedback.
 
 ## Assumptions
-- The Git forge supports HTTP redirects (`301`/`307`) for Git smart HTTP traffic.
+- The Git forge supports HTTP redirects (`301`/`307`) for Git smart HTTP traffic (when the optional Smart Redirector is deployed for virtual HTTPS URLs).
 - Forge organization creation can be disabled for general users and automated via OBS maintainer ACL verification.
 - Internal organization names map colons to single hyphens (`-`) and literal project hyphens are doubled (`--`) to ensure deterministic, collision-free decoding.
 - Repository provisioning and lifecycle (how repos are created) is managed independently and is out of scope for this decision.
