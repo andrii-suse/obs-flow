@@ -22,12 +22,16 @@ We adopt an automated, convention-based resolution model managed by `obs-flow`, 
 
 For an OBS package `PKG` within project `P1:P2:...:Pn`:
 
-1. **Canonical Branch Reference (`obs/` Namespace) and Globally Namespaced Branches:**
+1. **Canonical Branch Reference (`obs/` Namespace) and The Three Branch Classes:**
    The target packaging branch is canonicalized under the `obs/` namespace using comma-separated project segments:
    `refs/heads/obs/P1,P2,...,Pn`
    *(e.g., `refs/heads/obs/openSUSE,infrastructure,MirrorCache`)*.
-   This effectively introduces **globally namespaced branches**: a branch ref has a universal, self-describing meaning across the entire forge. An `obs/` packaging branch may coexist across multiple repositories (e.g., in developer forks or parent repositories) for staging, inspection, or cherry-picking convenience, but Longest Prefix Match (Rule 2) guarantees that it is build-active in exactly one authoritative repository.
-   Standard Git branches (`main`, `master`, `dev`, `testing`, `feature/*`) are fully supported for ordinary development, staging, and upstream collaboration, but remain completely unbound from OBS and have no direct effect on package builds.
+   This introduces **globally namespaced branches**: a branch ref has a universal, self-describing meaning across the entire forge.
+
+   To guarantee deterministic wire protocol behavior across forks and upstream repositories, all Git branches fall into three formal classes:
+   - **Regular Branches (`main`, `master`, `dev`, `testing`, `feature/*`):** Standard Git branches. They are completely unbound from OBS; pushing to them never triggers OBS package builds or creates OBS revisions.
+   - **Passive Branches (`obs/...` in Non-Matching / Fork Repositories):** An `obs/` packaging branch hosted in a repository whose organization prefix does not match the branch's project namespace (e.g., `obs/openSUSE,Factory` residing inside developer fork `alice/ripgrep.git`). These branches are dormant with respect to OBS: developers can safely clone, inspect, cherry-pick, or rebase upstream packaging code in personal forks without accidentally triggering official production builds.
+   - **Active Branches (`obs/...` in Matching Authoritative Repositories):** An `obs/` packaging branch hosted within its matching authoritative organization as resolved by Longest Prefix Match (Rule 2). Pushing to an active branch engages backend synchronization: it validates maintainer permissions, updates OBS CAS source trees, and triggers an official OBS build revision.
 
 2. **Longest Prefix Match (LPM):**
    The authoritative forge repository is resolved by evaluating candidate forge organizations from longest to shortest prefix:
@@ -74,11 +78,12 @@ For project `openSUSE:infrastructure:MirrorCache` and package `mirrorcache-backe
   2. `openSUSE-infrastructure`
   3. `openSUSE`
 - If `openSUSE-infrastructure/mirrorcache-backend.git` exists, it wins over `openSUSE/mirrorcache-backend.git`.
+- In `openSUSE-infrastructure/mirrorcache-backend.git`, the branch `refs/heads/obs/openSUSE,infrastructure,MirrorCache` is **active**; pushes validate permissions and trigger OBS package builds.
 - A clone or fetch to:
   `GET /openSUSE:infrastructure:MirrorCache/mirrorcache-backend.git/info/refs`
   is redirected via HTTP 307 to:
   `https://src.opensuse.org/openSUSE-infrastructure/mirrorcache-backend.git/info/refs`
-- Pushes to `openSUSE/mirrorcache-backend.git` targeting this branch do not trigger synchronization because `openSUSE-infrastructure` is authoritative; notification or rejection is handled according to the deferred enforcement policy.
+- In `openSUSE/mirrorcache-backend.git`, the branch is **passive**: pushes targeting this branch do not trigger synchronization because `openSUSE-infrastructure` is authoritative; notification or rejection is handled according to the deferred enforcement policy.
 
 ## Consequences
 
@@ -88,8 +93,9 @@ For project `openSUSE:infrastructure:MirrorCache` and package `mirrorcache-backe
 - Prevents repository shadowing and hijacking by locking forge organization creation to OBS project maintainer ACLs.
 - Zero modifications required for OBS core: `bs_srcserver` needs no schema changes, no speculative probing, and no custom query parameters.
 - Rebuilds, package branching (`osc branch`), and manual source service runs work seamlessly via standard HTTP redirects.
-- Standard Git workflow branches (`main`, `dev`) remain untangled from OBS packaging branches.
+- Standard Git workflow branches (`main`, `dev`) remain untangled from OBS packaging branches as **regular branches**.
 - Establishes globally namespaced packaging branches (`obs/...`) that are universally self-describing, portable across forks, and unambiguous in Pull Requests.
+- Introduces three formal branch classes (**Regular**, **Passive**, and **Active**), preventing accidental production builds when developers fork or stage upstream packaging branches.
 - Eliminates static `GitMapping` database tables and their associated configuration entropy in `obs-flow`, moving to convention-based project/package resolution.
 
 **Negative:**
