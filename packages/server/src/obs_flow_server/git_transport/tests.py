@@ -505,6 +505,16 @@ class TestSSHTransport(TestCase):
         self.assertEqual(proj, "sshproject")
         self.assertEqual(pkg, "sshpkg")
 
+        cmd, proj, pkg = parse_ssh_command("git-upload-pack 'package/sshproject/sshpkg.git'")
+        self.assertEqual(cmd, "git-upload-pack")
+        self.assertEqual(proj, "sshproject")
+        self.assertEqual(pkg, "sshpkg")
+
+        cmd, proj, pkg = parse_ssh_command("git-upload-pack 'project/sshproject.git'")
+        self.assertEqual(cmd, "git-upload-pack")
+        self.assertEqual(proj, "sshproject")
+        self.assertIsNone(pkg)
+
     def test_parse_ssh_command_invalid(self):
         from git_transport.ssh import parse_ssh_command
 
@@ -535,10 +545,40 @@ class TestSSHTransport(TestCase):
         from django.core.management import call_command
 
         out = StringIO()
-        call_command("authorized_keys", "--user", "sshuser", stdout=out)
+        call_command("authorized_keys", "--user", "sshuser", "--manage-path", "/usr/bin/manage.py", stdout=out)
         output = out.getvalue()
-        self.assertIn('command="python manage.py git_shell sshuser"', output)
+        self.assertIn(f'/usr/bin/manage.py git_shell sshuser --key-id {self.ssh_key.id}"', output)
         self.assertIn(self.ssh_key.public_key.strip(), output)
+
+    def test_git_shell_with_key_id(self):
+        import io
+        from django.core.management import call_command
+
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as cm:
+            call_command("git_shell", "sshuser", "--key-id", str(self.ssh_key.id), "-c", "bash -i", stderr=err)
+        self.assertNotEqual(cm.exception.code, 0)
+        self.assertIn("not permitted", err.getvalue())
+
+    def test_git_shell_nonexistent_key_id(self):
+        import io
+        from django.core.management import call_command
+
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as cm:
+            call_command("git_shell", "sshuser", "--key-id", "999999", "-c", "git-upload-pack 'sshproject/sshpkg.git'", stderr=err)
+        self.assertNotEqual(cm.exception.code, 0)
+        self.assertIn("does not exist", err.getvalue())
+
+    def test_git_shell_legacy_username_only(self):
+        import io
+        from django.core.management import call_command
+
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as cm:
+            call_command("git_shell", "sshuser", "-c", "bash -i", stderr=err)
+        self.assertNotEqual(cm.exception.code, 0)
+        self.assertIn("not permitted", err.getvalue())
 
 
 class TestGitLFSTransport(TestCase):

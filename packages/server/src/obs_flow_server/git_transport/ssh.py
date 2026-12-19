@@ -2,7 +2,6 @@ import os
 import shlex
 import subprocess
 import sys
-from pathlib import Path
 from django.conf import settings
 from accounts.models import User
 from git_transport.views import _resolve_repo
@@ -38,12 +37,12 @@ def parse_ssh_command(command_str: str) -> tuple[str, str, str | None]:
 
     raw_path = args[1].strip().strip("'\"").lstrip("/")
 
-    # Normalize path if prefixed by projects/ or packages/
+    # Normalize path if prefixed by projects/packages (or singular project/package)
     parts = [p for p in raw_path.split("/") if p]
-    if len(parts) >= 3 and parts[0] == "packages":
+    if len(parts) >= 3 and parts[0] in ("packages", "package"):
         project_param = parts[1]
         package_param = parts[2]
-    elif len(parts) >= 2 and parts[0] == "projects":
+    elif len(parts) >= 2 and parts[0] in ("projects", "project"):
         project_param = parts[1]
         package_param = None
     elif len(parts) == 1:
@@ -64,11 +63,12 @@ def parse_ssh_command(command_str: str) -> tuple[str, str, str | None]:
 
 
 def handle_ssh_command(
-    username: str,
+    username: str | User,
     command_str: str,
     stdin=None,
     stdout=None,
     stderr=None,
+    ssh_key=None,
 ) -> int:
     """Execute git-upload-pack or git-receive-pack for an SSH session."""
     err_out = stderr or sys.stderr
@@ -79,14 +79,20 @@ def handle_ssh_command(
         err_out.write(f"OBS Flow SSH Error: {e}\n")
         return 1
 
-    try:
-        user = User.objects.get(username__iexact=username)
+    if isinstance(username, User):
+        user = username
         if not user.is_active:
-            err_out.write(f"OBS Flow SSH Error: User '{username}' is inactive.\n")
+            err_out.write(f"OBS Flow SSH Error: User '{user.username}' is inactive.\n")
             return 1
-    except User.DoesNotExist:
-        err_out.write(f"OBS Flow SSH Error: User '{username}' does not exist.\n")
-        return 1
+    else:
+        try:
+            user = User.objects.get(username__iexact=username)
+            if not user.is_active:
+                err_out.write(f"OBS Flow SSH Error: User '{username}' is inactive.\n")
+                return 1
+        except User.DoesNotExist:
+            err_out.write(f"OBS Flow SSH Error: User '{username}' does not exist.\n")
+            return 1
 
     try:
         project, package_name, repo_path = _resolve_repo(project_param, package_param)
@@ -99,6 +105,9 @@ def handle_ssh_command(
     env["OBS_FLOW_PROJECT"] = project.name
     if package_name:
         env["OBS_FLOW_PACKAGE"] = package_name
+    if ssh_key:
+        env["OBS_FLOW_SSH_KEY_ID"] = str(ssh_key.id)
+        env["OBS_FLOW_SSH_KEY_FINGERPRINT"] = getattr(ssh_key, "fingerprint", "")
     socket_path = getattr(settings, "GIT_HOOKS_SOCKET_PATH", None)
     if socket_path:
         env["OBS_FLOW_HOOKS_SOCKET"] = str(socket_path)

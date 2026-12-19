@@ -100,10 +100,22 @@ def _serve(sock_path: Path):
             break
 
 
+def is_socket_alive(sock_path: Path) -> bool:
+    if not sock_path.exists():
+        return False
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        s.connect(str(sock_path))
+        s.close()
+        return True
+    except Exception:
+        return False
+
+
 def start_hook_server(socket_path: Path | None = None) -> Path:
     global _server_thread, _server_running, _server_socket
     sock_path = Path(socket_path or settings.GIT_HOOKS_SOCKET_PATH)
-    if _server_running and sock_path.exists():
+    if is_socket_alive(sock_path):
         return sock_path
 
     stop_hook_server()
