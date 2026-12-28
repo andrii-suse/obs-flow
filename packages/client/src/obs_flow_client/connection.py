@@ -5,9 +5,12 @@ with the OBS Flow server using connection pooling via requests.Session.
 """
 
 from types import TracebackType
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 import requests
+
+if TYPE_CHECKING:
+    from obs_flow_client.config import ConnectionConfig
 
 
 class Connection:
