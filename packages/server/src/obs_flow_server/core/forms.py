@@ -1,5 +1,6 @@
 from django import forms
 
+
 class GitMappingFilterForm(forms.Form):
     owner = forms.CharField(required=False, max_length=255)
     owner_exact = forms.BooleanField(required=False, label="Exact")

@@ -1,9 +1,11 @@
+import hashlib
 import secrets
 import string
-import hashlib
+
 from django.utils import timezone
-from accounts.models import User, Token
 from obs_flow_common.messages.core import UserDTO
+
+from accounts.models import Token, User
 
 
 def build_user_dto(user: User) -> UserDTO:

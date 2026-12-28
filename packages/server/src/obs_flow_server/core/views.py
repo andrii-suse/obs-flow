@@ -1,10 +1,11 @@
 import urllib.parse
+
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render
 
-from core.models import GitMapping
 from core.forms import GitMappingFilterForm
+from core.models import GitMapping
 
 
 def home(request):

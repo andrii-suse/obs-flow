@@ -1,16 +1,17 @@
 import datetime
 import urllib.parse
+
+from core.htmx import close_modal_and_refresh
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
-from core.htmx import close_modal_and_refresh
-from pull_requests.models import PullRequest
 from pull_requests.forms import PullRequestFilterForm
+from pull_requests.models import PullRequest
 from pull_requests.workflows import execute_pr_merge, mark_draft, mark_ready_for_review, validate_pr_merge
 
 

@@ -1,18 +1,18 @@
 import json
-
-from django_bolt.testing import TestClient
-
 from unittest.mock import MagicMock, patch
+
+from accounts.models import Group, User
+from core.models import GitMapping, Project
 from django.contrib.messages import get_messages
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from accounts.models import User, Group
-from core.models import Project, GitMapping
-from reviews.models import ReviewScope
-from pull_requests.models import PullRequest, PullRequestRevision, PullRequestReview
-from staging.models import StagingBatch, StagingBatchRevision, StagingReview
+from django_bolt.testing import TestClient
 from obs_flow_server.api import api
+from pull_requests.models import PullRequest, PullRequestReview, PullRequestRevision
+from reviews.models import ReviewScope
+
+from staging.models import StagingBatch, StagingBatchRevision, StagingReview
 
 
 class TestEmptyDatabase(TestCase):
@@ -208,8 +208,8 @@ class TestStagingCreationWithReviewConfig(TransactionTestCase):
 class TestStagingViews(TransactionTestCase):
     def test_staging_list_filtering_and_pagination(self):
         """Verify that the staging list page correctly filters and paginates staging batches."""
-        from django.test import Client
         from accounts.models import User, UserPreferences
+        from django.test import Client
 
         # Create a user with page_size=200 and log them in
         user = User.objects.create_user(username="testuser", password="password123", is_local_account=True)
@@ -257,6 +257,7 @@ class TestStagingBatchRevision(TransactionTestCase):
         adding/removing PRs, fingerprinting, and automatic updates on PR code changes.
         """
         from unittest.mock import MagicMock, patch
+
         from django.test import override_settings
 
         # 1. Create a staging batch
@@ -518,6 +519,7 @@ class TestStagingUIModalViews(TransactionTestCase):
     def test_confirm_add_modal_conflicts_and_resolution(self):
         """Verify that confirm_add modal detects conflicts and handles resolution choices."""
         from django.test import Client
+
         from staging.models import StagingBatchRevisionPullRequest
         client = Client()
 
@@ -641,8 +643,9 @@ class TestStagingUIModalCsrf(TransactionTestCase):
 
 class TestStagingBatchPayload(TestCase):
     def test_staging_batch_fingerprint_sorting_and_empty(self):
-        from staging.fingerprint import StagingBatchPayload
         import hashlib
+
+        from staging.fingerprint import StagingBatchPayload
 
         # Empty payload
         payload_empty = StagingBatchPayload()
@@ -711,6 +714,7 @@ class TestStagingReviewProvisioning(TestCase):
     fixtures = ["global_scope.json"]
     def test_provision_reviews_and_mark_staging_ready_for_review(self):
         from reviews.models import ReviewConfig
+
         from staging.workflows import mark_staging_ready_for_review
 
         project = Project.objects.create(name="test:project")
@@ -748,6 +752,7 @@ class TestStagingReviewProvisioning(TestCase):
 
     def test_cascading_unblocking_staging_reviews(self):
         from reviews.models import ReviewConfig
+
         from staging.workflows import mark_staging_ready_for_review
 
         project = Project.objects.create(name="test:cascade-staging")
@@ -795,6 +800,7 @@ class TestStagingReviewProvisioning(TestCase):
 
     def test_staging_zero_debounce_publishes_immediately(self):
         from reviews.models import ReviewConfig
+
         from staging.workflows import create_staging_revision
 
         project = Project.objects.create(name="test:project-zero", review_debounce_minutes=0)

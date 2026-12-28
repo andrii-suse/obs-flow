@@ -2,12 +2,11 @@
 
 from datetime import datetime, timedelta
 
-from django.db import transaction
-from django.utils import timezone
-
 from accounts.helpers import build_user_dto
 from accounts.models import Group, User
 from core.models import Project
+from django.db import transaction
+from django.utils import timezone
 from obs_flow_common.messages import ReviewDetail
 from obs_flow_common.messages.reviews import (
     DynamicRoleReviewerDTO,
@@ -16,8 +15,8 @@ from obs_flow_common.messages.reviews import (
     ReviewConfigDTO,
     ReviewerDTO,
 )
-from reviews.models import BaseReview, ReviewConfig, ReviewScope
 
+from reviews.models import BaseReview, ReviewConfig, ReviewScope
 
 # =====================================================================
 # Building blocks (entity-level, no external I/O)

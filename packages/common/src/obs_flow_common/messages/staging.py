@@ -1,6 +1,8 @@
 import msgspec
+
 from obs_flow_common.messages.core import UserDTO
 from obs_flow_common.messages.reviews import ReviewDetail
+
 
 class StagingResponse(msgspec.Struct):
     """Details of a staging batch, used for detail views and creation/edit responses."""

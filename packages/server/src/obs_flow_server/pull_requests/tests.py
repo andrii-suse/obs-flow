@@ -1,14 +1,15 @@
 import json
 from unittest.mock import MagicMock, patch
+
+from accounts.models import User
+from core.models import GitMapping, Project
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from django_bolt.testing import TestClient
-
-from accounts.models import User
-from core.models import Project, GitMapping
-from reviews.models import ReviewScope
-from pull_requests.models import PullRequest, PullRequestRevision, PullRequestReview
 from obs_flow_server.api import api
+from reviews.models import ReviewScope
+
+from pull_requests.models import PullRequest, PullRequestReview, PullRequestRevision
 
 
 class TestPRSyncEndpoint(TransactionTestCase):
@@ -419,8 +420,8 @@ class TestPRSyncEndpoint(TransactionTestCase):
 class TestPRViews(TransactionTestCase):
     def test_pr_detail_view_with_package(self):
         """Verify that the PR detail page correctly renders the project name and package name when the target is a package."""
-        from django.test import Client
         from core.models import Package
+        from django.test import Client
 
         project = Project.objects.create(name="suse:obs-flow")
         package = Package.objects.create(project=project, name="my-package")
@@ -446,8 +447,8 @@ class TestPRViews(TransactionTestCase):
 
     def test_pr_list_filtering_and_pagination(self):
         """Verify that the PR list page correctly filters and paginates pull requests."""
-        from django.test import Client
         from accounts.models import User, UserPreferences
+        from django.test import Client
 
         # Create a user with page_size=200 and log them in
         user = User.objects.create_user(username="testuser", password="password123", is_local_account=True)
@@ -501,8 +502,9 @@ class TestPRViews(TransactionTestCase):
 
 class TestPRRevisionPayload(TestCase):
     def test_pr_revision_fingerprint(self):
-        from pull_requests.fingerprint import PRRevisionPayload
         import hashlib
+
+        from pull_requests.fingerprint import PRRevisionPayload
 
         payload = PRRevisionPayload(
             head_sha="head123",
@@ -612,6 +614,7 @@ class TestPullRequestReviewProvisioning(TestCase):
     fixtures = ["global_scope.json"]
     def test_provision_reviews_and_mark_ready_for_review(self):
         from reviews.models import ReviewConfig
+
         from pull_requests.workflows import mark_ready_for_review
 
         project = Project.objects.create(name="test:project")
@@ -660,6 +663,7 @@ class TestPullRequestReviewProvisioning(TestCase):
 
     def test_provision_reviews_wires_dependencies(self):
         from reviews.models import ReviewConfig
+
         from pull_requests.workflows import provision_reviews_for_revision
 
         project = Project.objects.create(name="test:deps-project")
@@ -713,6 +717,7 @@ class TestPullRequestReviewProvisioning(TestCase):
 
     def test_cascading_unblocking_on_approval(self):
         from reviews.models import ReviewConfig
+
         from pull_requests.workflows import provision_reviews_for_revision
 
         project = Project.objects.create(name="test:cascade-pr")
@@ -791,6 +796,7 @@ class TestPullRequestReviewProvisioning(TestCase):
 
     def test_early_approval_of_waiting_review(self):
         from reviews.models import ReviewConfig
+
         from pull_requests.workflows import provision_reviews_for_revision
 
         project = Project.objects.create(name="test:early-pr")
@@ -1284,8 +1290,9 @@ class TestMarkExpiredDraftsReadyCommand(TestCase):
         )
 
     def test_command_marks_expired_revisions_ready(self):
-        from django.core.management import call_command
         import io
+
+        from django.core.management import call_command
 
         out = io.StringIO()
         call_command("mark_expired_drafts_ready", stdout=out)
@@ -1323,8 +1330,9 @@ class TestMarkExpiredDraftsReadyCommand(TestCase):
         self.assertEqual(self.rev_staging_active.reviews.count(), 0)
 
     def test_command_dry_run_leaves_database_unmodified(self):
-        from django.core.management import call_command
         import io
+
+        from django.core.management import call_command
 
         out = io.StringIO()
         call_command("mark_expired_drafts_ready", dry_run=True, stdout=out)

@@ -1,17 +1,16 @@
 import msgspec
 from asgiref.sync import sync_to_async
 from django.db import transaction
-
 from obs_flow_common.messages import (
-    GitMappingDetail,
-    GitMappingListRequest,
-    GitMappingListResponse,
     GitMappingAddRequest,
     GitMappingAddResponse,
-    GitMappingRemoveRequest,
-    GitMappingRemoveResponse,
+    GitMappingDetail,
     GitMappingEditRequest,
     GitMappingEditResponse,
+    GitMappingListRequest,
+    GitMappingListResponse,
+    GitMappingRemoveRequest,
+    GitMappingRemoveResponse,
     ProjectDetail,
     ProjectListRequest,
     ProjectListResponse,
@@ -19,7 +18,8 @@ from obs_flow_common.messages import (
     ProjectUpdateResponse,
 )
 from obs_flow_server.api import api
-from core.models import GitMapping, Project, Package
+
+from core.models import GitMapping, Package, Project
 
 
 def mapping_to_detail(mapping: GitMapping) -> GitMappingDetail:

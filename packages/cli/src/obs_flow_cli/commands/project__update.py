@@ -15,7 +15,8 @@ def cli(name: str | None, name_opt: str | None, project_opt: str | None, workflo
 
     from obs_flow_client import project_update
     from obs_flow_common.messages import ProjectUpdateRequest
-    from ..helpers import get_connection, get_config
+
+    from ..helpers import get_config, get_connection
     from ..output.project import ProjectRenderer
 
     req = ProjectUpdateRequest(

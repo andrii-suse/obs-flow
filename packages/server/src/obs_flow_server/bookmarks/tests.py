@@ -1,6 +1,7 @@
-from django.test import TestCase, Client
-from django.urls import reverse
 from accounts.models import User
+from django.test import Client, TestCase
+from django.urls import reverse
+
 from bookmarks.models import Bookmark
 
 
@@ -142,6 +143,7 @@ class BookmarkWebTests(TestCase):
 
 
 import json
+
 from django_bolt.testing import TestClient
 from obs_flow_server.api import api
 

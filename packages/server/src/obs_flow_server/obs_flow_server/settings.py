@@ -132,6 +132,7 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 import os
+
 GITEA_URL = os.environ.get("GITEA_URL")
 GITEA_TOKEN = os.environ.get("GITEA_TOKEN")
 

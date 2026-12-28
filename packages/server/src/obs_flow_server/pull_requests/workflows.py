@@ -3,20 +3,20 @@
 import json
 import urllib.error
 import urllib.request
-from django.conf import settings
-from django.db import transaction
-
-from obs_flow_common.messages import PRDetail, PRSyncRequest, PRSyncResponse
 
 from accounts.helpers import build_user_dto
 from accounts.models import User
 from core.gitea import merge_pull_request
 from core.models import GitMapping, Project
-from pull_requests.fingerprint import PRRevisionPayload
-from pull_requests.models import PullRequest, PullRequestRevision, PullRequestReview
+from django.conf import settings
+from django.db import transaction
+from obs_flow_common.messages import PRDetail, PRSyncRequest, PRSyncResponse
 from reviews.models import ReviewConfig
-from reviews.workflows import initial_draft_state, mark_draft as _mark_draft, mark_ready, provision_reviews_for
+from reviews.workflows import initial_draft_state, mark_ready, provision_reviews_for
+from reviews.workflows import mark_draft as _mark_draft
 
+from pull_requests.fingerprint import PRRevisionPayload
+from pull_requests.models import PullRequest, PullRequestReview, PullRequestRevision
 
 # =====================================================================
 # Building blocks (entity-level, no external I/O)

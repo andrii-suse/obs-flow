@@ -1,9 +1,10 @@
 import json
+
 from django.test import TestCase, TransactionTestCase
 from django_bolt.testing import TestClient
-
-from core.models import Project, Package, GitMapping
 from obs_flow_server.api import api
+
+from core.models import GitMapping, Package, Project
 
 
 class TestGitMappingAPI(TransactionTestCase):
@@ -155,6 +156,7 @@ class TestSyncGiteaCommand(TransactionTestCase):
     def test_save_to_db_preserves_pull_requests(self):
         from accounts.models import User
         from pull_requests.models import PullRequest
+
         from core.management.commands.sync_gitea import Command
 
         user = User.objects.create(username="testuser", username_lower="testuser")
@@ -198,6 +200,7 @@ class TestSyncGiteaCommand(TransactionTestCase):
     def test_save_to_db_preserves_pull_requests_package(self):
         from accounts.models import User
         from pull_requests.models import PullRequest
+
         from core.management.commands.sync_gitea import Command
 
         user = User.objects.create(username="testuser", username_lower="testuser")
@@ -243,8 +246,8 @@ class TestSyncGiteaCommand(TransactionTestCase):
 class TestGitMappingViews(TransactionTestCase):
     def test_git_mapping_list_filtering_and_pagination(self):
         """Verify that the git mapping list page correctly filters and paginates git mappings."""
-        from django.test import Client
         from accounts.models import User, UserPreferences
+        from django.test import Client
 
         # Create a user with page_size=200 and log them in
         user = User.objects.create_user(username="testuser", password="password123", is_local_account=True)
@@ -316,6 +319,7 @@ class TestGitMappingViews(TransactionTestCase):
 class FingerprintTests(TestCase):
     def test_base_payload_sorting_and_omission(self):
         import hashlib
+
         from core.fingerprint import BasePayload
 
         class DummyPayload(BasePayload):
@@ -399,8 +403,9 @@ class TestProjectDebounceSetting(TestCase):
             self.assertEqual(proj_zero.effective_review_debounce_minutes, 0)
 
     def test_system_check_validation(self):
-        from core.apps import check_review_debounce_setting
         from django.test import override_settings
+
+        from core.apps import check_review_debounce_setting
 
         # Valid setting
         with override_settings(REVIEW_DEBOUNCE_MINUTES=15):

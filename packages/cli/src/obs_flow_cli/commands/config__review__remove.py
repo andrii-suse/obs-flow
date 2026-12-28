@@ -12,7 +12,8 @@ def cli(project: str, type: str, user: str | None, group: str | None, role: str 
 
     from obs_flow_client import review_config_remove
     from obs_flow_common.messages import ReviewConfigRemoveRequest
-    from ..helpers import get_connection, get_config
+
+    from ..helpers import get_config, get_connection
     from ..output.review_config import ReviewConfigRenderer
 
     # exactly one of user, group, or role must be provided

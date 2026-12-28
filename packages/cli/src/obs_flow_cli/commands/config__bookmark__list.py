@@ -9,7 +9,8 @@ def cli(names: tuple[str, ...], name_contains: tuple[str, ...]) -> None:
 
     from obs_flow_client import bookmark_list
     from obs_flow_common.messages import BookmarkListRequest
-    from ..helpers import get_connection, get_config
+
+    from ..helpers import get_config, get_connection
     from ..output.bookmark import BookmarkRenderer
 
     req = BookmarkListRequest(

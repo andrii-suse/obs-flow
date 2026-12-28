@@ -1,9 +1,9 @@
 import fnmatch
+
+from core.models import Package, Project
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
-from django.conf import settings
-
-from core.models import Project, Package
 
 
 class ReviewScope(models.Model):

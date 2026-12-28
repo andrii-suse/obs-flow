@@ -1,4 +1,5 @@
 import msgspec
+
 from obs_flow_common.messages.core import UserDTO
 from obs_flow_common.messages.reviews import ReviewDetail
 

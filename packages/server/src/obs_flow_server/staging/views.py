@@ -1,15 +1,16 @@
 import urllib.parse
+
+from core.htmx import close_modal_and_refresh
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import HttpResponse
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-
-from core.htmx import close_modal_and_refresh
 from pull_requests.models import PullRequest
-from staging.models import StagingBatch
+
 from staging.forms import StagingBatchFilterForm
+from staging.models import StagingBatch
 from staging.workflows import (
     batch_member_prs,
     execute_staging_merge,

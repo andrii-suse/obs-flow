@@ -1,15 +1,15 @@
-from unittest.mock import patch
-from click.testing import CliRunner
-import pytest
 import json
+from unittest.mock import patch
 
+import pytest
+from click.testing import CliRunner
 from obs_flow_cli.cli import main
 from obs_flow_common.messages import (
-    BookmarkDTO,
-    BookmarkListResponse,
     BookmarkAddResponse,
-    BookmarkRemoveResponse,
+    BookmarkDTO,
     BookmarkImportResponse,
+    BookmarkListResponse,
+    BookmarkRemoveResponse,
 )
 
 

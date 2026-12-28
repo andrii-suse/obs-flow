@@ -1,20 +1,20 @@
 import msgspec
 from asgiref.sync import sync_to_async
+from core.models import Project
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
-
 from obs_flow_common.messages.reviews import (
     ReviewConfigAddRequest,
-    ReviewConfigRemoveRequest,
-    ReviewConfigListRequest,
     ReviewConfigAddResponse,
-    ReviewConfigRemoveResponse,
+    ReviewConfigListRequest,
     ReviewConfigListResponse,
+    ReviewConfigRemoveRequest,
+    ReviewConfigRemoveResponse,
+    ReviewScopeAddRequest,
+    ReviewScopeAddResponse,
     ReviewScopeDTO,
     ReviewScopeListRequest,
     ReviewScopeListResponse,
-    ReviewScopeAddRequest,
-    ReviewScopeAddResponse,
     ReviewScopeRemoveRequest,
     ReviewScopeRemoveResponse,
     ReviewScopeUpdateRequest,
@@ -22,7 +22,6 @@ from obs_flow_common.messages.reviews import (
 )
 from obs_flow_server.api import api
 
-from core.models import Project
 from reviews.models import ReviewConfig, ReviewScope
 from reviews.workflows import build_review_config_dto, get_review_config, parse_reviewer
 

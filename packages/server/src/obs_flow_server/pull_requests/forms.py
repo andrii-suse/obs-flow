@@ -1,5 +1,6 @@
 from django import forms
 
+
 class PullRequestFilterForm(forms.Form):
     title = forms.CharField(required=False, max_length=255)
     title_exact = forms.BooleanField(required=False, label="Exact")

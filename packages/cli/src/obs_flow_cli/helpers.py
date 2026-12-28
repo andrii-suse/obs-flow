@@ -5,9 +5,9 @@ import click
 from obs_flow_client import (
     Connection,
     ConnectionConfig,
+    create_connection,
     load_connection_config,
     load_raw_config,
-    create_connection,
 )
 
 

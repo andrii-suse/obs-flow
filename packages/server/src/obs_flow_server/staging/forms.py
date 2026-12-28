@@ -1,5 +1,6 @@
 from django import forms
 
+
 class StagingBatchFilterForm(forms.Form):
     target_owner = forms.CharField(required=False, max_length=255)
     target_owner_exact = forms.BooleanField(required=False, label="Exact")

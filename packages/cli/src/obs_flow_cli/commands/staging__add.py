@@ -12,7 +12,8 @@ def cli(staging_id: int, pull_request_ids: tuple[str, ...], allow_duplicates: bo
 
     from obs_flow_client import staging_add
     from obs_flow_common.messages import StagingAddRequest
-    from ..helpers import get_connection, get_config
+
+    from ..helpers import get_config, get_connection
     from ..output.staging import StagingRenderer
 
     req = StagingAddRequest(

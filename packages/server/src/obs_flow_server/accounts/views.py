@@ -1,14 +1,15 @@
 from django.conf import settings
-from django.contrib.auth.views import LoginView, LogoutView
-from django.views.generic import TemplateView
-from django.contrib.auth.forms import AuthenticationForm
-from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.views import LoginView, LogoutView
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
-from accounts.models import Token, UserPreferences
-from accounts.helpers import generate_secure_token
+from django.views.generic import TemplateView
+
 from accounts.forms import PreferencesForm
+from accounts.helpers import generate_secure_token
+from accounts.models import Token, UserPreferences
 
 
 class LoginModalView(LoginView):

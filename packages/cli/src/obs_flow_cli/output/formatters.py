@@ -1,9 +1,9 @@
 from obs_flow_common.messages import (
-    UserDTO,
-    ReviewerDTO,
-    PersonReviewerDTO,
-    GroupReviewerDTO,
     DynamicRoleReviewerDTO,
+    GroupReviewerDTO,
+    PersonReviewerDTO,
+    ReviewerDTO,
+    UserDTO,
 )
 
 

@@ -8,8 +8,10 @@ def cli(file_path: str, force: bool) -> None:
     """Import bookmarks from a JSON file."""
 
     import json
+
     from obs_flow_client import bookmark_import
-    from obs_flow_common.messages import BookmarkImportRequest, BookmarkAddRequest
+    from obs_flow_common.messages import BookmarkAddRequest, BookmarkImportRequest
+
     from ..helpers import get_connection
 
     try:

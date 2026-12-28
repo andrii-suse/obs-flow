@@ -1,12 +1,10 @@
 """Staging batch lifecycle: building blocks first, I/O procedures last."""
 
-from django.db import transaction
-from django.utils import timezone
-
-from obs_flow_common.messages import StagingDetail
-
 from accounts.helpers import build_user_dto
 from core.models import Project
+from django.db import transaction
+from django.utils import timezone
+from obs_flow_common.messages import StagingDetail
 from pull_requests.models import PullRequest
 from pull_requests.workflows import execute_pr_merge
 from reviews.models import ReviewConfig
@@ -17,6 +15,7 @@ from reviews.workflows import (
     mark_ready,
     provision_reviews_for,
 )
+
 from staging.fingerprint import StagingBatchPayload
 from staging.models import (
     StagingBatch,
@@ -24,7 +23,6 @@ from staging.models import (
     StagingBatchRevisionPullRequest,
     StagingReview,
 )
-
 
 # =====================================================================
 # Building blocks (entity-level, no external I/O)

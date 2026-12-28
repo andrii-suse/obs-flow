@@ -5,7 +5,6 @@ from unittest.mock import patch
 import click
 import msgspec
 import pytest
-
 from obs_flow_cli.output.common import Field, Renderer
 
 
@@ -121,7 +120,7 @@ def test_renderer_json_list(capsys):
 
 def test_review_config_renderer():
     from obs_flow_cli.output.review_config import ReviewConfigRenderer
-    from obs_flow_common.messages import ReviewConfigDTO, PersonReviewerDTO, GroupReviewerDTO
+    from obs_flow_common.messages import GroupReviewerDTO, PersonReviewerDTO, ReviewConfigDTO
 
     # with depends_on
     config1 = ReviewConfigDTO(
@@ -191,7 +190,7 @@ def test_review_config_renderer():
 
 def test_review_renderer():
     from obs_flow_cli.output.review import ReviewRenderer
-    from obs_flow_common.messages import ReviewDetail, PersonReviewerDTO, UserDTO
+    from obs_flow_common.messages import PersonReviewerDTO, ReviewDetail, UserDTO
 
     detail = ReviewDetail(
         reviewer=PersonReviewerDTO(username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True),
@@ -374,7 +373,7 @@ def test_renderer_id():
 
 def test_get_reviewer_id():
     from obs_flow_cli.output.formatters import get_reviewer_id
-    from obs_flow_common.messages import PersonReviewerDTO, GroupReviewerDTO, DynamicRoleReviewerDTO
+    from obs_flow_common.messages import DynamicRoleReviewerDTO, GroupReviewerDTO, PersonReviewerDTO
 
     person = PersonReviewerDTO(username="alice", full_name="Alice Smith", email="alice@example.com", is_active=True)
     assert get_reviewer_id(person) == "alice"
@@ -400,7 +399,7 @@ def test_bookmark_renderer_id():
 
 def test_review_renderer_id():
     from obs_flow_cli.output.review import ReviewRenderer
-    from obs_flow_common.messages import ReviewDetail, PersonReviewerDTO, GroupReviewerDTO
+    from obs_flow_common.messages import GroupReviewerDTO, PersonReviewerDTO, ReviewDetail
 
     reviews = [
         ReviewDetail(

@@ -1,23 +1,23 @@
 import msgspec
+from accounts.helpers import get_authenticated_user
 from asgiref.sync import sync_to_async
 from django.db import transaction
 from django.db.models import Q
-
 from obs_flow_common.messages import (
-    BookmarkDTO,
-    BookmarkListRequest,
-    BookmarkListResponse,
     BookmarkAddRequest,
     BookmarkAddResponse,
-    BookmarkRemoveRequest,
-    BookmarkRemoveResponse,
+    BookmarkDTO,
     BookmarkImportRequest,
     BookmarkImportResponse,
+    BookmarkListRequest,
+    BookmarkListResponse,
+    BookmarkRemoveRequest,
+    BookmarkRemoveResponse,
 )
 from obs_flow_server.api import api
-from bookmarks.models import Bookmark
+
 from bookmarks.helpers import is_safe_url
-from accounts.helpers import get_authenticated_user
+from bookmarks.models import Bookmark
 
 
 @api.post("/api/v1/bookmark/list")

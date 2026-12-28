@@ -1,38 +1,38 @@
-import os
 import json
-import msgspec
+import os
 from unittest.mock import patch
+
+import msgspec
+from accounts.models import Group, User
+from click.testing import CliRunner
+from core.models import GitMapping, Project
 from django.test import TestCase, TransactionTestCase
 from django_bolt.testing import TestClient
-
-from accounts.models import User, Group
-from core.models import Project, GitMapping
-from pull_requests.models import PullRequest, PullRequestRevision, PullRequestReview
-from staging.models import StagingBatch, StagingBatchRevision, StagingReview
-from reviews.models import BaseReview, ReviewConfig, ReviewScope
-from reviews.workflows import clear_needinfo, parse_reviewer
-
-from obs_flow_server.api import api
+from obs_flow_cli.commands.config__review import cli as review_config_cli
 
 # Client and CLI imports for testing
 from obs_flow_client import (
     Connection,
     review_config_add,
-    review_config_remove,
     review_config_list,
+    review_config_remove,
 )
 from obs_flow_common.messages import (
-    ReviewConfigDTO,
-    ReviewConfigAddRequest,
-    ReviewConfigRemoveRequest,
-    ReviewConfigListRequest,
-    ReviewConfigAddResponse,
-    ReviewConfigRemoveResponse,
-    ReviewConfigListResponse,
     PersonReviewerDTO,
+    ReviewConfigAddRequest,
+    ReviewConfigAddResponse,
+    ReviewConfigDTO,
+    ReviewConfigListRequest,
+    ReviewConfigListResponse,
+    ReviewConfigRemoveRequest,
+    ReviewConfigRemoveResponse,
 )
-from click.testing import CliRunner
-from obs_flow_cli.commands.config__review import cli as review_config_cli
+from obs_flow_server.api import api
+from pull_requests.models import PullRequest, PullRequestReview, PullRequestRevision
+from staging.models import StagingBatch, StagingBatchRevision, StagingReview
+
+from reviews.models import BaseReview, ReviewConfig, ReviewScope
+from reviews.workflows import clear_needinfo, parse_reviewer
 
 
 class TestParseReviewer(TransactionTestCase):
