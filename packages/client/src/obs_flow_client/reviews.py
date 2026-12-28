@@ -16,7 +16,6 @@ from obs_flow_common.messages import (
     PRReviewShowResponse,
     ReviewConfigAddRequest,
     ReviewConfigAddResponse,
-    ReviewConfigDTO,
     ReviewConfigListRequest,
     ReviewConfigListResponse,
     ReviewConfigRemoveRequest,

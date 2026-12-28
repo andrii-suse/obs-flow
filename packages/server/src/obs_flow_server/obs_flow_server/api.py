@@ -25,11 +25,11 @@ api = BoltAPI(middleware=[ExceptionHandlerMiddleware])
 
 
 # Import API endpoints to register them with BoltAPI
-import bookmarks.api
-import core.api
-import pull_requests.api
-import reviews.api
-import staging.api
+import bookmarks.api  # noqa: E402, F401
+import core.api  # noqa: E402, F401
+import pull_requests.api  # noqa: E402, F401
+import reviews.api  # noqa: E402, F401
+import staging.api  # noqa: E402, F401
 
 # Mount Django ASGI app at the root path to serve standard Django views
 api.mount_django("/", clear_root_path=True)
