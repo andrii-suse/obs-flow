@@ -15,10 +15,10 @@ def cli(file_path: str, force: bool) -> None:
     from ..helpers import get_connection
 
     try:
-        with open(file_path, "r") as f:
+        with open(file_path, encoding="utf-8") as f:
             data = json.load(f)
     except Exception as e:
-        raise click.ClickException(f"Failed to read or parse JSON file: {e}")
+        raise click.ClickException(f"Failed to read or parse JSON file: {e}") from e
 
     if not isinstance(data, list):
         raise click.ClickException("Invalid JSON format: expected a list of bookmarks.")

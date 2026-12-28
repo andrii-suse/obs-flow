@@ -1,6 +1,10 @@
+import json
+
 from accounts.models import User
 from django.test import Client, TestCase
 from django.urls import reverse
+from django_bolt.testing import TestClient
+from obs_flow_server.api import api
 
 from bookmarks.models import Bookmark
 
@@ -140,12 +144,6 @@ class BookmarkWebTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["HX-Refresh"], "true")
         self.assertEqual(Bookmark.objects.count(), 0)
-
-
-import json
-
-from django_bolt.testing import TestClient
-from obs_flow_server.api import api
 
 
 class BookmarkAPITests(TestCase):

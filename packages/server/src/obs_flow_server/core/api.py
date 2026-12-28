@@ -59,8 +59,8 @@ def add_git_mapping(payload: GitMappingAddRequest):
             raise ValueError("Project must be specified when mapping to a package")
         try:
             project_obj = Project.objects.get(name=payload.project)
-        except Project.DoesNotExist:
-            raise ValueError(f"Project '{payload.project}' does not exist")
+        except Project.DoesNotExist as e:
+            raise ValueError(f"Project '{payload.project}' does not exist") from e
         package_obj, _ = Package.objects.get_or_create(project=project_obj, name=payload.package)
     else:
         project_obj, _ = Project.objects.get_or_create(name=payload.project)
@@ -98,8 +98,8 @@ def remove_git_mapping(payload: GitMappingRemoveRequest):
 def edit_git_mapping(payload: GitMappingEditRequest):
     try:
         mapping = GitMapping.objects.get(id=payload.id)
-    except GitMapping.DoesNotExist:
-        raise ValueError(f"GitMapping with ID {payload.id} does not exist")
+    except GitMapping.DoesNotExist as e:
+        raise ValueError(f"GitMapping with ID {payload.id} does not exist") from e
 
     if payload.owner is not None:
         mapping.owner = payload.owner
@@ -133,8 +133,8 @@ def edit_git_mapping(payload: GitMappingEditRequest):
                 raise ValueError("Project must be specified when mapping to a package")
             try:
                 project_obj = Project.objects.get(name=proj_name)
-            except Project.DoesNotExist:
-                raise ValueError(f"Project '{proj_name}' does not exist")
+            except Project.DoesNotExist as e:
+                raise ValueError(f"Project '{proj_name}' does not exist") from e
             package_obj, _ = Package.objects.get_or_create(project=project_obj, name=pkg_name)
         else:
             project_obj, _ = Project.objects.get_or_create(name=proj_name)
@@ -170,8 +170,8 @@ def list_projects(payload: ProjectListRequest):
 def update_project(payload: ProjectUpdateRequest):
     try:
         project = Project.objects.get(name=payload.name)
-    except Project.DoesNotExist:
-        raise ValueError(f"Project '{payload.name}' does not exist")
+    except Project.DoesNotExist as e:
+        raise ValueError(f"Project '{payload.name}' does not exist") from e
 
     if payload.workflow_type is not None:
         if payload.workflow_type not in Project.WorkflowType.values:

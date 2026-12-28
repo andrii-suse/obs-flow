@@ -140,7 +140,7 @@ def sync_pull_request(req: PRSyncRequest) -> PRSyncResponse:
         with urllib.request.urlopen(req_obj) as response:
             data = json.loads(response.read().decode())
     except urllib.error.URLError as e:
-        raise Exception(f"Failed to fetch PR from Gitea: {e}")
+        raise Exception(f"Failed to fetch PR from Gitea: {e}") from e
 
     # Extract data
     title = data.get("title")
@@ -169,8 +169,8 @@ def sync_pull_request(req: PRSyncRequest) -> PRSyncResponse:
     base_branch = data.get("base", {}).get("ref", "main")
     try:
         git_mapping = GitMapping.objects.get(owner__iexact=req.owner, repo__iexact=req.repo, branch=base_branch)
-    except GitMapping.DoesNotExist:
-        raise Exception(f"No GitMapping found for {req.owner}/{req.repo}:{base_branch}")
+    except GitMapping.DoesNotExist as e:
+        raise Exception(f"No GitMapping found for {req.owner}/{req.repo}:{base_branch}") from e
 
     # Get or create PR
     pr, created = PullRequest.objects.get_or_create(

@@ -30,7 +30,7 @@ def get_config() -> CliConfig:
         config_data = load_raw_config()
     except ValueError as e:
         if ctx:
-            raise click.UsageError(str(e))
+            raise click.UsageError(str(e)) from e
         else:
             raise
 
@@ -62,7 +62,7 @@ def get_config() -> CliConfig:
         cli_config.connection = load_connection_config(login_name=login_name, raw_config=config_data)
     except ValueError as e:
         if ctx:
-            raise click.UsageError(str(e))
+            raise click.UsageError(str(e)) from e
         else:
             raise
 

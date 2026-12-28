@@ -369,7 +369,9 @@ def test_renderer_id():
 
     # Test callable/composite id_field
     class CompositeRenderer(Renderer):
-        id_field = lambda item: f"{item.owner}/{item.repo}"
+        @staticmethod
+        def id_field(item):
+            return f"{item.owner}/{item.repo}"
 
     with patch("click.echo") as mock_echo:
         CompositeRenderer(items).render(fmt="id")

@@ -15,11 +15,11 @@ class ExceptionHandlerMiddleware:
         try:
             return await self.app(request)
         except ObjectDoesNotExist as exc:
-            msg = " ".join((str(i) for i in exc.args))
-            raise NotFound(detail=msg)
+            msg = " ".join(str(i) for i in exc.args)
+            raise NotFound(detail=msg) from exc
         except ValueError as exc:
-            msg = " ".join((str(i) for i in exc.args))
-            raise BadRequest(detail=msg)
+            msg = " ".join(str(i) for i in exc.args)
+            raise BadRequest(detail=msg) from exc
 
 
 api = BoltAPI(middleware=[ExceptionHandlerMiddleware])
