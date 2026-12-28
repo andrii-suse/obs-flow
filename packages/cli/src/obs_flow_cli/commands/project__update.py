@@ -5,7 +5,9 @@ import click
 @click.argument("name", required=False)
 @click.option("--name", "name_opt", help="The name of the project to update.")
 @click.option("--project", "project_opt", help="The name of the project to update.")
-@click.option("--workflow-type", type=click.Choice(["direct", "staging"]), help="Set the workflow type for the project.")
+@click.option(
+    "--workflow-type", type=click.Choice(["direct", "staging"]), help="Set the workflow type for the project."
+)
 def cli(name: str | None, name_opt: str | None, project_opt: str | None, workflow_type: str | None) -> None:
     """Update a project."""
 

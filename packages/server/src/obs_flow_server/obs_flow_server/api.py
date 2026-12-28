@@ -7,6 +7,7 @@ class ExceptionHandlerMiddleware:
     """
     Translate Django exceptions into Bolt Exceptions.
     """
+
     def __init__(self, app):
         self.app = app
 

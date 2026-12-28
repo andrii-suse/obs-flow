@@ -3,7 +3,9 @@ import click
 
 @click.command(name="remove")
 @click.option("--project", required=True, help="The name of the project.")
-@click.option("--type", required=True, type=click.Choice(["project", "package", "staging"]), help="The configuration type.")
+@click.option(
+    "--type", required=True, type=click.Choice(["project", "package", "staging"]), help="The configuration type."
+)
 @click.option("--user", help="The reviewer username.")
 @click.option("--group", help="The reviewer group name.")
 @click.option("--role", help="The dynamic reviewer role.")

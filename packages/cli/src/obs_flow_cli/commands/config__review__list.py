@@ -3,7 +3,9 @@ import click
 
 @click.command(name="list")
 @click.option("--project", required=True, help="The name of the project.")
-@click.option("--type", type=click.Choice(["project", "package", "staging"]), help="Optional configuration type to filter by.")
+@click.option(
+    "--type", type=click.Choice(["project", "package", "staging"]), help="Optional configuration type to filter by."
+)
 def cli(project: str, type: str | None) -> None:
     """List review configurations."""
 

@@ -19,9 +19,9 @@ class GitMappingFilterForm(forms.Form):
 
     def s_fields(self):
         return [
-            (self['owner'], self['owner_exact']),
-            (self['repo'], self['repo_exact']),
-            (self['branch'], self['branch_exact']),
-            (self['project'], self['project_exact']),
-            (self['package'], self['package_exact']),
+            (self["owner"], self["owner_exact"]),
+            (self["repo"], self["repo_exact"]),
+            (self["branch"], self["branch_exact"]),
+            (self["project"], self["project_exact"]),
+            (self["package"], self["package_exact"]),
         ]

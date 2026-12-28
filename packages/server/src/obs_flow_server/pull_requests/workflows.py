@@ -45,11 +45,7 @@ def provision_reviews_for_revision(revision: PullRequestRevision) -> list[PullRe
     else:
         configs = ReviewConfig.objects.none()
 
-    prev_rev = (
-        pr.revisions.filter(revision_number__lt=revision.revision_number)
-        .order_by("-revision_number")
-        .first()
-    )
+    prev_rev = pr.revisions.filter(revision_number__lt=revision.revision_number).order_by("-revision_number").first()
     return provision_reviews_for(
         revision,
         configs,
@@ -74,7 +70,9 @@ def mark_draft(revision: PullRequestRevision) -> None:
     _mark_draft(revision, revision_model=PullRequestRevision)
 
 
-def pr_to_detail(pr: PullRequest, latest_revision: PullRequestRevision | None = None, id: str | None = None) -> PRDetail:
+def pr_to_detail(
+    pr: PullRequest, latest_revision: PullRequestRevision | None = None, id: str | None = None
+) -> PRDetail:
     return PRDetail(
         id=id or pr.text_id,
         title=pr.title,
@@ -117,7 +115,9 @@ def validate_pr_merge(pr: PullRequest) -> list[str]:
     if latest_rev:
         reviews = latest_rev.reviews.all()
         if reviews.exists():
-            unapproved = reviews.exclude(state__in=[PullRequestReview.State.ACCEPTED, PullRequestReview.State.OVERRIDDEN])
+            unapproved = reviews.exclude(
+                state__in=[PullRequestReview.State.ACCEPTED, PullRequestReview.State.OVERRIDDEN]
+            )
             if unapproved.exists():
                 names = [r.reviewer_name for r in unapproved]
                 errors.append(f"Reviews not approved: {', '.join(names)}.")
@@ -133,10 +133,7 @@ def validate_pr_merge(pr: PullRequest) -> list[str]:
 def sync_pull_request(req: PRSyncRequest) -> PRSyncResponse:
     # Fetch from Gitea
     url = f"{settings.GITEA_URL.rstrip('/')}/api/v1/repos/{req.owner}/{req.repo}/pulls/{req.number}"
-    headers = {
-        "Authorization": f"token {settings.GITEA_TOKEN}",
-        "Accept": "application/json"
-    }
+    headers = {"Authorization": f"token {settings.GITEA_TOKEN}", "Accept": "application/json"}
 
     try:
         req_obj = urllib.request.Request(url, headers=headers)
@@ -165,21 +162,13 @@ def sync_pull_request(req: PRSyncRequest) -> PRSyncResponse:
 
     # Get or create author
     author, _ = User.objects.get_or_create(
-        username=author_login,
-        defaults={
-            "username_lower": author_login.lower(),
-            "account_type": User.AccountType.HUMAN
-        }
+        username=author_login, defaults={"username_lower": author_login.lower(), "account_type": User.AccountType.HUMAN}
     )
 
     # Find GitMapping
     base_branch = data.get("base", {}).get("ref", "main")
     try:
-        git_mapping = GitMapping.objects.get(
-            owner__iexact=req.owner,
-            repo__iexact=req.repo,
-            branch=base_branch
-        )
+        git_mapping = GitMapping.objects.get(owner__iexact=req.owner, repo__iexact=req.repo, branch=base_branch)
     except GitMapping.DoesNotExist:
         raise Exception(f"No GitMapping found for {req.owner}/{req.repo}:{base_branch}")
 
@@ -195,7 +184,7 @@ def sync_pull_request(req: PRSyncRequest) -> PRSyncResponse:
             "source_owner": data.get("head", {}).get("repo", {}).get("owner", {}).get("login", req.owner),
             "source_repo": data.get("head", {}).get("repo", {}).get("name", req.repo),
             "source_branch": data.get("head", {}).get("ref", "unknown"),
-        }
+        },
     )
 
     if not created:
@@ -214,7 +203,9 @@ def sync_pull_request(req: PRSyncRequest) -> PRSyncResponse:
     fingerprint = pr_payload.compute_fingerprint()
 
     target_project = pr.target.target_project
-    timeout_minutes = target_project.effective_review_debounce_minutes if target_project else settings.REVIEW_DEBOUNCE_MINUTES
+    timeout_minutes = (
+        target_project.effective_review_debounce_minutes if target_project else settings.REVIEW_DEBOUNCE_MINUTES
+    )
     latest_revision = pr.latest_revision
     if not latest_revision or latest_revision.fingerprint != fingerprint:
         rev_number = (latest_revision.revision_number + 1) if latest_revision else 1

@@ -39,7 +39,7 @@ def parse_reviewer(reviewer_str: str | None) -> tuple[User | None, Group | None,
         group = Group.objects.get(name=group_name)
         return None, group, None
     elif reviewer_str.startswith("role:"):
-        role_name = reviewer_str[len("role:"):]
+        role_name = reviewer_str[len("role:") :]
         if role_name not in ReviewConfig.DynamicRole.values:
             raise ValueError(f"Invalid dynamic role: {role_name}")
         return None, None, role_name
@@ -161,7 +161,9 @@ def apply_review_action(review: BaseReview, state: str, actor: User, justificati
     return review
 
 
-def clear_needinfo(revision, actor: User, justification: str | None, review_model, reviewer: str | None = None) -> list[BaseReview]:
+def clear_needinfo(
+    revision, actor: User, justification: str | None, review_model, reviewer: str | None = None
+) -> list[BaseReview]:
     """
     Moves NEEDINFO reviews of the revision back to PENDING, stamping actor/justification.
     When `reviewer` is given, only that reviewer's NEEDINFO review is cleared;

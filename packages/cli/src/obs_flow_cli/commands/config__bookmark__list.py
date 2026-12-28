@@ -2,8 +2,15 @@ import click
 
 
 @click.command(name="list")
-@click.option("--name", "names", multiple=True, help="Filter by exact bookmark name(s). Can be specified multiple times.")
-@click.option("--name-contains", "name_contains", multiple=True, help="Filter by partial bookmark name(s). Can be specified multiple times.")
+@click.option(
+    "--name", "names", multiple=True, help="Filter by exact bookmark name(s). Can be specified multiple times."
+)
+@click.option(
+    "--name-contains",
+    "name_contains",
+    multiple=True,
+    help="Filter by partial bookmark name(s). Can be specified multiple times.",
+)
 def cli(names: tuple[str, ...], name_contains: tuple[str, ...]) -> None:
     """List bookmarks."""
 

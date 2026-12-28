@@ -68,6 +68,7 @@ async def create_staging_endpoint(payload: StagingCreateRequest, request):
             release_date=payload.release_date,
         )
         return msgspec.structs.asdict(detail)
+
     return await sync_to_async(do_create)()
 
 

@@ -26,7 +26,9 @@ def cli(file_path: str, force: bool) -> None:
     items = []
     for idx, item in enumerate(data):
         if not isinstance(item, dict) or "name" not in item or "url" not in item:
-            raise click.ClickException(f"Invalid bookmark item at index {idx}: each item must have 'name' and 'url' fields.")
+            raise click.ClickException(
+                f"Invalid bookmark item at index {idx}: each item must have 'name' and 'url' fields."
+            )
         items.append(BookmarkAddRequest(name=item["name"], url=item["url"]))
 
     req = BookmarkImportRequest(items=items, force=force)

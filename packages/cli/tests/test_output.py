@@ -129,7 +129,7 @@ def test_review_config_renderer():
         depends_on=[
             PersonReviewerDTO(username="reviewer1", full_name=None, email=None, is_active=True),
             PersonReviewerDTO(username="reviewer2", full_name=None, email=None, is_active=True),
-        ]
+        ],
     )
     renderer = ReviewConfigRenderer(config1)
     with patch("click.echo") as mock_echo:
@@ -146,7 +146,7 @@ def test_review_config_renderer():
         project="openSUSE:Factory",
         type="project",
         reviewer=PersonReviewerDTO(username="darix", full_name=None, email=None, is_active=True),
-        depends_on=[]
+        depends_on=[],
     )
     renderer = ReviewConfigRenderer(config2)
     with patch("click.echo") as mock_echo:
@@ -164,8 +164,10 @@ def test_review_config_renderer():
         id=3,
         project="openSUSE:Factory",
         type="project",
-        reviewer=PersonReviewerDTO(username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True),
-        depends_on=[]
+        reviewer=PersonReviewerDTO(
+            username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True
+        ),
+        depends_on=[],
     )
     renderer = ReviewConfigRenderer(config3)
     with patch("click.echo") as mock_echo:
@@ -178,7 +180,7 @@ def test_review_config_renderer():
         project="openSUSE:Factory",
         type="project",
         reviewer=GroupReviewerDTO(name="opensuse-review-team", email="review-team@opensuse.org"),
-        depends_on=[]
+        depends_on=[],
     )
     renderer = ReviewConfigRenderer(config4)
     with patch("click.echo") as mock_echo:
@@ -191,9 +193,13 @@ def test_review_renderer():
     from obs_flow_common.messages import PersonReviewerDTO, ReviewDetail, UserDTO
 
     detail = ReviewDetail(
-        reviewer=PersonReviewerDTO(username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True),
+        reviewer=PersonReviewerDTO(
+            username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True
+        ),
         state="accepted",
-        actor=UserDTO(username="dimstar", full_name="Dominique Leuenberger", email="dimstar@opensuse.org", is_active=True),
+        actor=UserDTO(
+            username="dimstar", full_name="Dominique Leuenberger", email="dimstar@opensuse.org", is_active=True
+        ),
         when="2023-01-01T12:00:00",
         why="Looks good",
     )
@@ -208,7 +214,9 @@ def test_review_renderer():
 
     # Inherited and skipped review
     detail_inherited = ReviewDetail(
-        reviewer=PersonReviewerDTO(username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True),
+        reviewer=PersonReviewerDTO(
+            username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True
+        ),
         state="accepted",
         scope="code",
         is_inherited=True,
@@ -222,7 +230,9 @@ def test_review_renderer():
         mock_echo.assert_any_call("Inherited : yes")
 
     detail_skipped = ReviewDetail(
-        reviewer=PersonReviewerDTO(username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True),
+        reviewer=PersonReviewerDTO(
+            username="darix", full_name="Marcus Rueckert", email="mrueckert@suse.com", is_active=True
+        ),
         state="skipped",
         scope="docs",
         is_inherited=False,
@@ -342,8 +352,8 @@ def test_renderer_id():
     with patch("click.echo") as mock_echo:
         DefaultRenderer(items).render(fmt="id")
         assert mock_echo.call_args_list == [
-            (( "1", ), {}),
-            (( "2", ), {}),
+            (("1",), {}),
+            (("2",), {}),
         ]
 
     # Test custom string id_field ("name")
@@ -353,8 +363,8 @@ def test_renderer_id():
     with patch("click.echo") as mock_echo:
         NameRenderer(items).render(fmt="id")
         assert mock_echo.call_args_list == [
-            (( "proj1", ), {}),
-            (( "proj2", ), {}),
+            (("proj1",), {}),
+            (("proj2",), {}),
         ]
 
     # Test callable/composite id_field
@@ -364,8 +374,8 @@ def test_renderer_id():
     with patch("click.echo") as mock_echo:
         CompositeRenderer(items).render(fmt="id")
         assert mock_echo.call_args_list == [
-            (( "org/repo1", ), {}),
-            (( "org/repo2", ), {}),
+            (("org/repo1",), {}),
+            (("org/repo2",), {}),
         ]
 
 

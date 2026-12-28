@@ -35,27 +35,27 @@ class PullRequestFilterForm(forms.Form):
 
     def primary_fields(self):
         return [
-            (self['title'], self['title_exact']),
-            (self['author'], self['author_exact']),
-            (self['in_progress_days'], None),
+            (self["title"], self["title_exact"]),
+            (self["author"], self["author_exact"]),
+            (self["in_progress_days"], None),
         ]
 
     def source_fields(self):
         return [
-            (self['source_owner'], self['source_owner_exact']),
-            (self['source_repo'], self['source_repo_exact']),
-            (self['source_branch'], self['source_branch_exact']),
+            (self["source_owner"], self["source_owner_exact"]),
+            (self["source_repo"], self["source_repo_exact"]),
+            (self["source_branch"], self["source_branch_exact"]),
         ]
 
     def target_fields(self):
         return [
-            (self['target_owner'], self['target_owner_exact']),
-            (self['target_repo'], self['target_repo_exact']),
-            (self['target_branch'], self['target_branch_exact']),
+            (self["target_owner"], self["target_owner_exact"]),
+            (self["target_repo"], self["target_repo_exact"]),
+            (self["target_branch"], self["target_branch_exact"]),
         ]
 
     def reviewer_fields(self):
         return [
-            (self['reviewer_person'], self['reviewer_person_include_groups']),
-            (self['reviewer_group'], None),
+            (self["reviewer_person"], self["reviewer_person_include_groups"]),
+            (self["reviewer_group"], None),
         ]

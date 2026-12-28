@@ -55,7 +55,9 @@ def add_review_config_endpoint(payload: ReviewConfigAddRequest):
         )
 
         if not created:
-            raise ValueError(f"Review configuration for reviewer '{payload.reviewer}' with type '{payload.type}' already exists.")
+            raise ValueError(
+                f"Review configuration for reviewer '{payload.reviewer}' with type '{payload.type}' already exists."
+            )
 
         # Resolve depends_on
         resolved_dependencies = []
@@ -202,8 +204,7 @@ def remove_review_scope(payload: ReviewScopeRemoveRequest):
         scope.delete()  # raises ValueError for reserved scopes; ProtectedError if referenced
     except ProtectedError:
         raise ValueError(
-            f"Review scope '{payload.name}' is referenced by existing review configs or reviews "
-            "and cannot be removed."
+            f"Review scope '{payload.name}' is referenced by existing review configs or reviews and cannot be removed."
         )
 
     return msgspec.structs.asdict(ReviewScopeRemoveResponse(success=True))

@@ -159,6 +159,7 @@ class BookmarkAPITests(TestCase):
         )
         from accounts.helpers import generate_secure_token
         from accounts.models import Token
+
         raw_token, last_eight, token_hash = generate_secure_token()
         Token.objects.create(
             user=self.user,

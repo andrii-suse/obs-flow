@@ -68,16 +68,31 @@ class TestFixtureData(TestCase):
 
         # Verify PullRequestReviews
         revision = PullRequestRevision.objects.get(pull_request=pr, revision_number=1)
-        self.assertTrue(PullRequestReview.objects.filter(revision=revision, reviewer_user__username="factory-auto").exists())
-        self.assertTrue(PullRequestReview.objects.filter(revision=revision, reviewer_group__name="opensuse-review-team", state="rejected", actor__username="darix").exists())
-        self.assertTrue(PullRequestReview.objects.filter(revision=revision, reviewer_group__name="factory-staging", state="accepted", actor__username="dimstar").exists())
+        self.assertTrue(
+            PullRequestReview.objects.filter(revision=revision, reviewer_user__username="factory-auto").exists()
+        )
+        self.assertTrue(
+            PullRequestReview.objects.filter(
+                revision=revision,
+                reviewer_group__name="opensuse-review-team",
+                state="rejected",
+                actor__username="darix",
+            ).exists()
+        )
+        self.assertTrue(
+            PullRequestReview.objects.filter(
+                revision=revision, reviewer_group__name="factory-staging", state="accepted", actor__username="dimstar"
+            ).exists()
+        )
 
         # Verify StagingBatch
         self.assertTrue(StagingBatch.objects.filter(id=1).exists())
 
         # Verify StagingReview
         batch = StagingBatch.objects.get(id=1)
-        self.assertTrue(StagingReview.objects.filter(revision__staging_batch=batch, reviewer_user__username="darix").exists())
+        self.assertTrue(
+            StagingReview.objects.filter(revision__staging_batch=batch, reviewer_user__username="darix").exists()
+        )
 
         # Verify Debounced Draft PR from fixture
         draft_pr = PullRequest.objects.get(number=5678)
@@ -91,11 +106,13 @@ class TestFixtureData(TestCase):
 
         # Verify ReviewConfigs for openSUSE:Factory staging exist in fixture
         from reviews.models import ReviewConfig
+
         staging_configs = ReviewConfig.objects.filter(project__name="openSUSE:Factory", type="staging")
         self.assertEqual(staging_configs.count(), 2)
 
         # Transition Staging Batch #2 out of draft and verify reviews are provisioned from ReviewConfig
         from staging.workflows import mark_staging_ready_for_review
+
         rev2 = draft_batch.revisions.first()
         self.assertEqual(rev2.reviews.count(), 0)
         mark_staging_ready_for_review(rev2)
@@ -105,8 +122,6 @@ class TestFixtureData(TestCase):
         self.assertIn(group_review, user_review.depends_on.all())
         self.assertEqual(group_review.state, StagingReview.State.PENDING)
         self.assertEqual(user_review.state, StagingReview.State.WAITING)
-
-
 
 
 class TestStagingCreationWithReviewConfig(TransactionTestCase):
@@ -154,6 +169,7 @@ class TestStagingCreationWithReviewConfig(TransactionTestCase):
         }
         from accounts.helpers import generate_secure_token
         from accounts.models import Token
+
         raw_token, last_eight, token_hash = generate_secure_token()
         Token.objects.create(
             user=user_darix,
@@ -182,6 +198,7 @@ class TestStagingCreationWithReviewConfig(TransactionTestCase):
 
         # Transition out of draft mode and verify reviews are now created
         from staging.workflows import mark_staging_ready_for_review
+
         mark_staging_ready_for_review(batch.revisions.first())
         self.assertFalse(batch.is_draft)
 
@@ -199,10 +216,7 @@ class TestStagingCreationWithReviewConfig(TransactionTestCase):
         self.assertEqual(review_dimstar.state, StagingReview.State.WAITING)
 
         # Verify dependencies are correctly mapped
-        self.assertCountEqual(
-            review_dimstar.depends_on.all(),
-            [review_darix, review_team]
-        )
+        self.assertCountEqual(review_dimstar.depends_on.all(), [review_darix, review_team])
 
 
 class TestStagingViews(TransactionTestCase):
@@ -217,7 +231,9 @@ class TestStagingViews(TransactionTestCase):
 
         project1 = Project.objects.create(name="suse:obs-flow")
         project2 = Project.objects.create(name="openSUSE:Factory")
-        author = User.objects.create(username="john_doe", username_lower="john_doe", account_type=User.AccountType.HUMAN)
+        author = User.objects.create(
+            username="john_doe", username_lower="john_doe", account_type=User.AccountType.HUMAN
+        )
 
         # Create 205 staging batches to test pagination (page size is 200)
         for i in range(1, 206):
@@ -225,7 +241,7 @@ class TestStagingViews(TransactionTestCase):
                 project=project1 if i % 2 == 0 else project2,
                 title=f"Batch {i}",
                 author=author,
-                state=StagingBatch.State.COLLECTING
+                state=StagingBatch.State.COLLECTING,
             )
 
         client = Client()
@@ -266,9 +282,11 @@ class TestStagingBatchRevision(TransactionTestCase):
             "title": "Revision Test Batch",
         }
         from accounts.models import User
+
         user = User.objects.first()
         from accounts.helpers import generate_secure_token
         from accounts.models import Token
+
         raw_token, last_eight, token_hash = generate_secure_token()
         Token.objects.create(
             user=user,
@@ -331,15 +349,9 @@ class TestStagingBatchRevision(TransactionTestCase):
             "head": {
                 "sha": "2222222222222222222222222222222222222222",
                 "ref": "master",
-                "repo": {
-                    "owner": {"login": "openSUSE"},
-                    "name": "osc"
-                }
+                "repo": {"owner": {"login": "openSUSE"}, "name": "osc"},
             },
-            "base": {
-                "sha": "0000000000000000000000000000000000000000",
-                "ref": "master"
-            }
+            "base": {"sha": "0000000000000000000000000000000000000000", "ref": "master"},
         }
 
         with override_settings(GITEA_URL="https://gitea.example.com", GITEA_TOKEN="secret-token"):
@@ -348,11 +360,7 @@ class TestStagingBatchRevision(TransactionTestCase):
                 mock_response.read.return_value = json.dumps(gitea_data).encode("utf-8")
                 mock_urlopen.return_value.__enter__.return_value = mock_response
 
-                sync_payload = {
-                    "owner": "openSUSE",
-                    "repo": "osc",
-                    "number": 1234
-                }
+                sync_payload = {"owner": "openSUSE", "repo": "osc", "number": 1234}
                 with TestClient(api) as client:
                     response = client.post(
                         "/api/v1/pr/sync",
@@ -436,9 +444,7 @@ class TestStagingBatchRevision(TransactionTestCase):
 
         batch = StagingBatch.objects.get(id=1)
         pkg = Package.objects.create(project=batch.project, name="subpackage")
-        pkg_mapping = GitMapping.objects.create(
-            owner="openSUSE", repo="subpkg-repo", branch="main", package=pkg
-        )
+        pkg_mapping = GitMapping.objects.create(owner="openSUSE", repo="subpkg-repo", branch="main", package=pkg)
         author = User.objects.get(username="darix")
         pkg_pr = PullRequest.objects.create(
             target=pkg_mapping,
@@ -467,9 +473,7 @@ class TestStagingBatchRevision(TransactionTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(batch.revisions.count(), initial_rev_count + 1)
         latest_rev = batch.latest_revision
-        self.assertTrue(
-            latest_rev.revision_pull_requests.filter(pull_request_revision=pr_rev).exists()
-        )
+        self.assertTrue(latest_rev.revision_pull_requests.filter(pull_request_revision=pr_rev).exists())
 
 
 class TestStagingUIModalViews(TransactionTestCase):
@@ -478,6 +482,7 @@ class TestStagingUIModalViews(TransactionTestCase):
     def test_select_batch_modal_validation(self):
         """Verify that select_batch modal validates selected PRs correctly."""
         from django.test import Client
+
         client = Client()
 
         # 1. Test with no PRs selected
@@ -502,16 +507,14 @@ class TestStagingUIModalViews(TransactionTestCase):
 
         # PR 1234 exists in opensuse_data.json (targets openSUSE:Factory)
         pr1 = PullRequest.objects.get(number=1234)
-        response = client.post("/staging/ui/modal/select-batch/", {
-            "selected_prs": [pr1.id, pr2.id]
-        })
+        response = client.post("/staging/ui/modal/select-batch/", {"selected_prs": [pr1.id, pr2.id]})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Selected pull requests must target the same project. Mixed projects are not allowed.")
+        self.assertContains(
+            response, "Selected pull requests must target the same project. Mixed projects are not allowed."
+        )
 
         # 3. Test with valid single project
-        response = client.post("/staging/ui/modal/select-batch/", {
-            "selected_prs": [pr1.id]
-        })
+        response = client.post("/staging/ui/modal/select-batch/", {"selected_prs": [pr1.id]})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Stage Selected Pull Requests")
         self.assertContains(response, "openSUSE:Factory")
@@ -521,6 +524,7 @@ class TestStagingUIModalViews(TransactionTestCase):
         from django.test import Client
 
         from staging.models import StagingBatchRevisionPullRequest
+
         client = Client()
 
         # Link PR 1234 to Staging Batch #1 (from opensuse_data.json)
@@ -542,14 +546,18 @@ class TestStagingUIModalViews(TransactionTestCase):
         )
         # Create revision 1 for batch2
         from staging.workflows import create_staging_revision
+
         create_staging_revision(batch2, [])
 
         # PR 1234 is already in Staging Batch #1
         # Let's try to add it to Staging Batch #2
-        response = client.post("/staging/ui/modal/confirm-add/", {
-            "selected_prs": [pr1.id],
-            "batch_id": batch2.id,
-        })
+        response = client.post(
+            "/staging/ui/modal/confirm-add/",
+            {
+                "selected_prs": [pr1.id],
+                "batch_id": batch2.id,
+            },
+        )
         self.assertEqual(response.status_code, 200)
         # Should show conflict warning
         self.assertContains(response, "Conflict Warning")
@@ -557,11 +565,14 @@ class TestStagingUIModalViews(TransactionTestCase):
         self.assertContains(response, "#1")
 
         # Resolve conflict with "safe" (exclude conflicting)
-        response = client.post("/staging/ui/modal/confirm-add/", {
-            "selected_prs": [pr1.id],
-            "batch_id": batch2.id,
-            "resolution": "safe",
-        })
+        response = client.post(
+            "/staging/ui/modal/confirm-add/",
+            {
+                "selected_prs": [pr1.id],
+                "batch_id": batch2.id,
+                "resolution": "safe",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         # Should close the modal, refresh the page and queue an error message
         self.assertEqual(response.content, b"")
@@ -572,11 +583,14 @@ class TestStagingUIModalViews(TransactionTestCase):
         )
 
         # Resolve conflict with "all" (add all anyway)
-        response = client.post("/staging/ui/modal/confirm-add/", {
-            "selected_prs": [pr1.id],
-            "batch_id": batch2.id,
-            "resolution": "all",
-        })
+        response = client.post(
+            "/staging/ui/modal/confirm-add/",
+            {
+                "selected_prs": [pr1.id],
+                "batch_id": batch2.id,
+                "resolution": "all",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content, b"")
         self.assertEqual(response["HX-Refresh"], "true")
@@ -649,7 +663,7 @@ class TestStagingBatchPayload(TestCase):
 
         # Empty payload
         payload_empty = StagingBatchPayload()
-        expected_empty_json = b'{}'
+        expected_empty_json = b"{}"
         self.assertEqual(payload_empty._to_canonical_json(), expected_empty_json)
         self.assertEqual(payload_empty.compute_fingerprint(), hashlib.sha256(expected_empty_json).hexdigest())
 
@@ -712,13 +726,16 @@ class TestStagingBatchRevisionModel(TestCase):
 
 class TestStagingReviewProvisioning(TestCase):
     fixtures = ["global_scope.json"]
+
     def test_provision_reviews_and_mark_staging_ready_for_review(self):
         from reviews.models import ReviewConfig
 
         from staging.workflows import mark_staging_ready_for_review
 
         project = Project.objects.create(name="test:project")
-        reviewer = User.objects.create(username="reviewer1", username_lower="reviewer1", account_type=User.AccountType.HUMAN)
+        reviewer = User.objects.create(
+            username="reviewer1", username_lower="reviewer1", account_type=User.AccountType.HUMAN
+        )
         ReviewConfig.objects.create(
             project=project,
             type="staging",
@@ -759,8 +776,12 @@ class TestStagingReviewProvisioning(TestCase):
         u1 = User.objects.create(username="srev_1", username_lower="srev_1", account_type=User.AccountType.HUMAN)
         u2 = User.objects.create(username="srev_2", username_lower="srev_2", account_type=User.AccountType.HUMAN)
 
-        cfg1 = ReviewConfig.objects.create(project=project, type="staging", reviewer_user=u1, scope=ReviewScope.objects.get(name="global"))
-        cfg2 = ReviewConfig.objects.create(project=project, type="staging", reviewer_user=u2, scope=ReviewScope.objects.get(name="global"))
+        cfg1 = ReviewConfig.objects.create(
+            project=project, type="staging", reviewer_user=u1, scope=ReviewScope.objects.get(name="global")
+        )
+        cfg2 = ReviewConfig.objects.create(
+            project=project, type="staging", reviewer_user=u2, scope=ReviewScope.objects.get(name="global")
+        )
         cfg2.depends_on.add(cfg1)
 
         batch = StagingBatch.objects.create(project=project)
@@ -782,6 +803,7 @@ class TestStagingReviewProvisioning(TestCase):
 
         from accounts.helpers import generate_secure_token
         from accounts.models import Token
+
         raw_token, last_eight, token_hash = generate_secure_token()
         Token.objects.create(user=u1, token_hash=token_hash, last_eight=last_eight)
         auth_headers = {"Authorization": f"Bearer {raw_token}"}
@@ -804,7 +826,9 @@ class TestStagingReviewProvisioning(TestCase):
         from staging.workflows import create_staging_revision
 
         project = Project.objects.create(name="test:project-zero", review_debounce_minutes=0)
-        reviewer = User.objects.create(username="reviewer_zero", username_lower="reviewer_zero", account_type=User.AccountType.HUMAN)
+        reviewer = User.objects.create(
+            username="reviewer_zero", username_lower="reviewer_zero", account_type=User.AccountType.HUMAN
+        )
         ReviewConfig.objects.create(
             project=project,
             type="staging",
@@ -823,11 +847,18 @@ class TestStagingReviewProvisioning(TestCase):
 
 class TestStagingReadyForReviewEndpoint(TestCase):
     fixtures = ["global_scope.json"]
+
     def setUp(self):
         self.project = Project.objects.create(name="test:project")
         self.reviewer = User.objects.create(username="rev", username_lower="rev", account_type=User.AccountType.HUMAN)
         from reviews.models import ReviewConfig
-        ReviewConfig.objects.create(project=self.project, type="staging", reviewer_user=self.reviewer, scope=ReviewScope.objects.get(name="global"))
+
+        ReviewConfig.objects.create(
+            project=self.project,
+            type="staging",
+            reviewer_user=self.reviewer,
+            scope=ReviewScope.objects.get(name="global"),
+        )
 
         self.batch1 = StagingBatch.objects.create(project=self.project)
         self.rev1 = StagingBatchRevision.objects.create(
@@ -884,11 +915,18 @@ class TestStagingReadyForReviewEndpoint(TestCase):
 
 class TestStagingDraftWebViews(TestCase):
     fixtures = ["global_scope.json"]
+
     def setUp(self):
         self.project = Project.objects.create(name="test:project")
         self.reviewer = User.objects.create(username="rev", username_lower="rev", account_type=User.AccountType.HUMAN)
         from reviews.models import ReviewConfig
-        ReviewConfig.objects.create(project=self.project, type="staging", reviewer_user=self.reviewer, scope=ReviewScope.objects.get(name="global"))
+
+        ReviewConfig.objects.create(
+            project=self.project,
+            type="staging",
+            reviewer_user=self.reviewer,
+            scope=ReviewScope.objects.get(name="global"),
+        )
 
         self.batch = StagingBatch.objects.create(project=self.project)
         self.rev = StagingBatchRevision.objects.create(
@@ -1007,11 +1045,16 @@ class TestStagingConvertToDraftEndpoint(TestCase):
 
 class TestStagingMergeEndpoint(TestCase):
     fixtures = ["global_scope.json"]
+
     def setUp(self):
         self.project = Project.objects.create(name="test:staging-merge", workflow_type=Project.WorkflowType.STAGING)
         self.mapping = GitMapping.objects.create(owner="suse", repo="staging-repo", branch="main", project=self.project)
-        self.author = User.objects.create(username="staging_author", username_lower="staging_author", account_type=User.AccountType.HUMAN)
-        self.reviewer = User.objects.create(username="staging_reviewer", username_lower="staging_reviewer", account_type=User.AccountType.HUMAN)
+        self.author = User.objects.create(
+            username="staging_author", username_lower="staging_author", account_type=User.AccountType.HUMAN
+        )
+        self.reviewer = User.objects.create(
+            username="staging_reviewer", username_lower="staging_reviewer", account_type=User.AccountType.HUMAN
+        )
 
         self.pr1 = PullRequest.objects.create(
             target=self.mapping,
@@ -1054,8 +1097,13 @@ class TestStagingMergeEndpoint(TestCase):
             draft_expires_at=None,
         )
         from staging.models import StagingBatchRevisionPullRequest
-        StagingBatchRevisionPullRequest.objects.create(staging_batch_revision=self.batch_rev, pull_request_revision=self.pr1_rev)
-        StagingBatchRevisionPullRequest.objects.create(staging_batch_revision=self.batch_rev, pull_request_revision=self.pr2_rev)
+
+        StagingBatchRevisionPullRequest.objects.create(
+            staging_batch_revision=self.batch_rev, pull_request_revision=self.pr1_rev
+        )
+        StagingBatchRevisionPullRequest.objects.create(
+            staging_batch_revision=self.batch_rev, pull_request_revision=self.pr2_rev
+        )
 
         self.review = StagingReview.objects.create(
             revision=self.batch_rev,
@@ -1143,7 +1191,9 @@ class TestStagingMergeEndpoint(TestCase):
             res = client.post("/api/v1/staging/merge", content=json.dumps(payload))
         self.assertEqual(res.status_code, 400)
         self.assertIn(f"Staging batch #{self.batch.id} is already merged.", res.text)
-        self.assertIn(f"Staging batch #{batch2.id} cannot be merged because the following reviews are not approved", res.text)
+        self.assertIn(
+            f"Staging batch #{batch2.id} cannot be merged because the following reviews are not approved", res.text
+        )
         self.assertIn("Staging batch #999 does not exist.", res.text)
 
     def test_staging_merge_blocked_member_draft(self):
@@ -1177,11 +1227,18 @@ class TestStagingMergeEndpoint(TestCase):
 
 class TestStagingWebMergeActions(TestCase):
     fixtures = ["global_scope.json"]
+
     def setUp(self):
         self.project = Project.objects.create(name="test:staging-web-merge", workflow_type=Project.WorkflowType.STAGING)
-        self.mapping = GitMapping.objects.create(owner="suse", repo="web-staging-repo", branch="main", project=self.project)
-        self.author = User.objects.create(username="web_staging_author", username_lower="web_staging_author", account_type=User.AccountType.HUMAN)
-        self.reviewer = User.objects.create(username="web_staging_reviewer", username_lower="web_staging_reviewer", account_type=User.AccountType.HUMAN)
+        self.mapping = GitMapping.objects.create(
+            owner="suse", repo="web-staging-repo", branch="main", project=self.project
+        )
+        self.author = User.objects.create(
+            username="web_staging_author", username_lower="web_staging_author", account_type=User.AccountType.HUMAN
+        )
+        self.reviewer = User.objects.create(
+            username="web_staging_reviewer", username_lower="web_staging_reviewer", account_type=User.AccountType.HUMAN
+        )
 
         self.pr = PullRequest.objects.create(
             target=self.mapping,
@@ -1208,7 +1265,10 @@ class TestStagingWebMergeActions(TestCase):
             draft_expires_at=None,
         )
         from staging.models import StagingBatchRevisionPullRequest
-        StagingBatchRevisionPullRequest.objects.create(staging_batch_revision=self.batch_rev, pull_request_revision=self.pr_rev)
+
+        StagingBatchRevisionPullRequest.objects.create(
+            staging_batch_revision=self.batch_rev, pull_request_revision=self.pr_rev
+        )
 
         self.review = StagingReview.objects.create(
             revision=self.batch_rev,

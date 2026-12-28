@@ -3,13 +3,27 @@ import click
 
 @click.command(name="add")
 @click.option("--project", required=True, help="The name of the project.")
-@click.option("--type", required=True, type=click.Choice(["project", "package", "staging"]), help="The configuration type.")
+@click.option(
+    "--type", required=True, type=click.Choice(["project", "package", "staging"]), help="The configuration type."
+)
 @click.option("--user", help="The reviewer username.")
 @click.option("--group", help="The reviewer group name.")
 @click.option("--role", help="The dynamic reviewer role.")
 @click.option("--scope", default="global", show_default=True, help="The review scope name.")
-@click.option("--depends-on", multiple=True, help="Reviewer identifier this configuration depends on (can be specified multiple times).")
-def cli(project: str, type: str, user: str | None, group: str | None, role: str | None, scope: str, depends_on: tuple[str, ...]) -> None:
+@click.option(
+    "--depends-on",
+    multiple=True,
+    help="Reviewer identifier this configuration depends on (can be specified multiple times).",
+)
+def cli(
+    project: str,
+    type: str,
+    user: str | None,
+    group: str | None,
+    role: str | None,
+    scope: str,
+    depends_on: tuple[str, ...],
+) -> None:
     """Add or update a review configuration."""
 
     from obs_flow_client import review_config_add

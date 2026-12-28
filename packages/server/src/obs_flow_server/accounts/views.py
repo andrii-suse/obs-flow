@@ -40,6 +40,7 @@ class CustomLogoutView(LogoutView):
     def post(self, request, *args, **kwargs):
         if request.headers.get("HX-Request"):
             from django.contrib.auth import logout
+
             logout(request)
             redirect_url = self.get_success_url()
             response = HttpResponse()
@@ -71,10 +72,14 @@ def token_list(request):
             return redirect("token_list")
 
     tokens = Token.objects.filter(user=request.user).order_by("-created_at")
-    return render(request, "accounts/tokens.html", {
-        "tokens": tokens,
-        "new_token": new_token,
-    })
+    return render(
+        request,
+        "accounts/tokens.html",
+        {
+            "tokens": tokens,
+            "new_token": new_token,
+        },
+    )
 
 
 @login_required
@@ -91,4 +96,3 @@ def preferences(request):
         form = PreferencesForm(instance=user_prefs)
 
     return render(request, "accounts/preferences.html", {"form": form})
-

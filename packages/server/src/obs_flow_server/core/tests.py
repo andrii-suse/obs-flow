@@ -64,14 +64,10 @@ class TestGitMappingAPI(TransactionTestCase):
         self.assertTrue(GitMapping.objects.filter(owner="openSUSE", repo="osc", branch="master").exists())
 
     def test_git_mapping_target_project_property(self):
-        mapping_proj = GitMapping.objects.create(
-            owner="openSUSE", repo="repo1", branch="main", project=self.project
-        )
+        mapping_proj = GitMapping.objects.create(owner="openSUSE", repo="repo1", branch="main", project=self.project)
         self.assertEqual(mapping_proj.target_project, self.project)
 
-        mapping_pkg = GitMapping.objects.create(
-            owner="openSUSE", repo="repo2", branch="main", package=self.package
-        )
+        mapping_pkg = GitMapping.objects.create(owner="openSUSE", repo="repo2", branch="main", package=self.package)
         self.assertEqual(mapping_pkg.target_project, self.project)
 
     def test_add_git_mapping_package_missing_project(self):
@@ -164,9 +160,7 @@ class TestSyncGiteaCommand(TransactionTestCase):
         project2 = Project.objects.create(name="proj2")
 
         # Create a GitMapping for proj1
-        mapping = GitMapping.objects.create(
-            owner="org", repo="repo", branch="main", project=project1
-        )
+        mapping = GitMapping.objects.create(owner="org", repo="repo", branch="main", project=project1)
 
         # Create a PR for this mapping
         PullRequest.objects.create(
@@ -209,9 +203,7 @@ class TestSyncGiteaCommand(TransactionTestCase):
         package2 = Package.objects.create(project=project, name="pkg2")
 
         # Create a GitMapping for pkg1
-        mapping = GitMapping.objects.create(
-            owner="org", repo="repo", branch="main", package=package1
-        )
+        mapping = GitMapping.objects.create(owner="org", repo="repo", branch="main", package=package1)
 
         # Create a PR for this mapping
         PullRequest.objects.create(
@@ -259,7 +251,7 @@ class TestGitMappingViews(TransactionTestCase):
                 owner="suse" if i % 2 == 0 else "openSUSE",
                 repo=f"repo-{i}",
                 branch=f"branch-{i}",
-                project=Project.objects.create(name=f"proj-{i}")
+                project=Project.objects.create(name=f"proj-{i}"),
             )
 
         client = Client()

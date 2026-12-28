@@ -90,13 +90,11 @@ def provision_reviews_for_staging_revision(revision: StagingBatchRevision) -> li
     Existing reviews are never re-provisioned.
     Evaluates scopes against changed files and supports decision inheritance.
     """
-    configs = ReviewConfig.objects.filter(project=revision.staging_batch.project, type="staging").select_related("scope")
-    batch = revision.staging_batch
-    prev_rev = (
-        batch.revisions.filter(revision_number__lt=revision.revision_number)
-        .order_by("-revision_number")
-        .first()
+    configs = ReviewConfig.objects.filter(project=revision.staging_batch.project, type="staging").select_related(
+        "scope"
     )
+    batch = revision.staging_batch
+    prev_rev = batch.revisions.filter(revision_number__lt=revision.revision_number).order_by("-revision_number").first()
     return provision_reviews_for(
         revision,
         configs,
@@ -104,7 +102,6 @@ def provision_reviews_for_staging_revision(revision: StagingBatchRevision) -> li
         revision_model=StagingBatchRevision,
         prev_rev=prev_rev,
     )
-
 
 
 def mark_staging_ready_for_review(revision: StagingBatchRevision) -> None:
@@ -125,10 +122,7 @@ def mark_staging_draft(revision: StagingBatchRevision) -> None:
 def batch_to_detail(batch: StagingBatch) -> StagingDetail:
     latest_rev = batch.latest_revision
     if latest_rev:
-        prs = [
-            bpr.pull_request_revision.pull_request.text_id
-            for bpr in latest_rev.revision_pull_requests.all()
-        ]
+        prs = [bpr.pull_request_revision.pull_request.text_id for bpr in latest_rev.revision_pull_requests.all()]
         latest_rev_num = latest_rev.revision_number
         fingerprint = latest_rev.fingerprint
     else:
@@ -165,26 +159,29 @@ def batch_member_prs(batch: StagingBatch) -> list[PullRequest]:
     latest_rev = batch.latest_revision
     if not latest_rev:
         return []
-    return [
-        bpr.pull_request_revision.pull_request
-        for bpr in latest_rev.revision_pull_requests.all()
-    ]
+    return [bpr.pull_request_revision.pull_request for bpr in latest_rev.revision_pull_requests.all()]
 
 
 def find_conflicts(batch: StagingBatch, prs: list[PullRequest]) -> list[dict]:
     """PRs that are already contained in another open staging batch."""
     conflicts = []
     for pr in prs:
-        other_open_batches = StagingBatch.objects.filter(
-            state__in=[StagingBatch.State.COLLECTING, StagingBatch.State.IN_PROGRESS],
-            revisions__revision_pull_requests__pull_request_revision__pull_request=pr
-        ).exclude(id=batch.id).distinct()
+        other_open_batches = (
+            StagingBatch.objects.filter(
+                state__in=[StagingBatch.State.COLLECTING, StagingBatch.State.IN_PROGRESS],
+                revisions__revision_pull_requests__pull_request_revision__pull_request=pr,
+            )
+            .exclude(id=batch.id)
+            .distinct()
+        )
 
         if other_open_batches.exists():
-            conflicts.append({
-                "pr": pr,
-                "other_batches": other_open_batches,
-            })
+            conflicts.append(
+                {
+                    "pr": pr,
+                    "other_batches": other_open_batches,
+                }
+            )
     return conflicts
 
 
@@ -324,10 +321,7 @@ def rebuild_batches_for_pr_revision(pr: PullRequest, new_pr_revision) -> None:
     for batch in affected_batches:
         latest_rev = batch.latest_revision
         if latest_rev:
-            latest_pr_revs = [
-                bpr.pull_request_revision
-                for bpr in latest_rev.revision_pull_requests.all()
-            ]
+            latest_pr_revs = [bpr.pull_request_revision for bpr in latest_rev.revision_pull_requests.all()]
             latest_prs = [r.pull_request for r in latest_pr_revs]
             if pr in latest_prs:
                 updated_pr_revs = []
@@ -364,8 +358,7 @@ def merge_batches(staging_ids: list[int]) -> tuple[list[StagingDetail], list[str
     with transaction.atomic():
         # Lock all requested batches in deterministic primary-key order to prevent deadlocks
         batches_dict = {
-            b.id: b
-            for b in StagingBatch.objects.select_for_update().filter(id__in=sorted_ids).order_by("id")
+            b.id: b for b in StagingBatch.objects.select_for_update().filter(id__in=sorted_ids).order_by("id")
         }
 
         errors = []

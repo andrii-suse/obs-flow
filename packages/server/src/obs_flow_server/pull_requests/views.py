@@ -54,7 +54,9 @@ def pr_list(request):
                 qs = qs.filter(author__username__icontains=author)
         if in_progress_days:
             now = timezone.now()
-            qs = qs.filter(revisions__revision_number=1, revisions__created_at__lte=now - datetime.timedelta(days=in_progress_days))
+            qs = qs.filter(
+                revisions__revision_number=1, revisions__created_at__lte=now - datetime.timedelta(days=in_progress_days)
+            )
         if source_owner:
             if source_owner_exact:
                 qs = qs.filter(source_owner__iexact=source_owner)
@@ -89,8 +91,8 @@ def pr_list(request):
         if reviewer_person:
             if reviewer_person_include_groups:
                 qs = qs.filter(
-                    Q(revisions__reviews__reviewer_user__username__iexact=reviewer_person) |
-                    Q(revisions__reviews__reviewer_group__group_users__user__username__iexact=reviewer_person)
+                    Q(revisions__reviews__reviewer_user__username__iexact=reviewer_person)
+                    | Q(revisions__reviews__reviewer_group__group_users__user__username__iexact=reviewer_person)
                 ).distinct()
             else:
                 qs = qs.filter(revisions__reviews__reviewer_user__username__iexact=reviewer_person).distinct()
@@ -98,10 +100,10 @@ def pr_list(request):
         if reviewer_group:
             qs = qs.filter(revisions__reviews__reviewer_group__name__iexact=reviewer_group).distinct()
 
-    allowed_sorts = ['id', 'title', 'author__username', 'target__branch', 'is_mergeable', 'state']
-    sort_param = request.GET.get('sort', '-id')
-    if sort_param.lstrip('-') not in allowed_sorts:
-        sort_param = '-id'
+    allowed_sorts = ["id", "title", "author__username", "target__branch", "is_mergeable", "state"]
+    sort_param = request.GET.get("sort", "-id")
+    if sort_param.lstrip("-") not in allowed_sorts:
+        sort_param = "-id"
 
     qs = qs.order_by(sort_param)
 
@@ -110,10 +112,10 @@ def pr_list(request):
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
-    base_params = {k: v for k, v in request.GET.items() if k not in ['page', 'sort'] and v}
+    base_params = {k: v for k, v in request.GET.items() if k not in ["page", "sort"] and v}
     base_query = "&" + urllib.parse.urlencode(base_params) if base_params else ""
 
-    page_params = {k: v for k, v in request.GET.items() if k != 'page' and v}
+    page_params = {k: v for k, v in request.GET.items() if k != "page" and v}
     filter_query = "&" + urllib.parse.urlencode(page_params) if page_params else ""
 
     return render(
@@ -126,7 +128,7 @@ def pr_list(request):
             "base_query": base_query,
             "current_sort": sort_param,
             "total_count": paginator.count,
-        }
+        },
     )
 
 
@@ -163,7 +165,12 @@ def _render_pr_draft_section(request, pr, latest_revision):
 def pr_draft_status(request, pr_id):
     pr = get_object_or_404(PullRequest, id=pr_id)
     latest_revision = pr.latest_revision
-    if latest_revision and latest_revision.is_draft and latest_revision.draft_expires_at and latest_revision.draft_expires_at <= timezone.now():
+    if (
+        latest_revision
+        and latest_revision.is_draft
+        and latest_revision.draft_expires_at
+        and latest_revision.draft_expires_at <= timezone.now()
+    ):
         mark_ready_for_review(latest_revision)
         pr.refresh_from_db()
         latest_revision.refresh_from_db()
@@ -239,7 +246,6 @@ def pr_bulk_merge(request):
         messages.warning(request, "No pull requests selected for merge.")
         return redirect("pr_list")
 
-
     merged_count = 0
     errors = []
     for pr_id in pr_ids:
@@ -263,8 +269,6 @@ def pr_bulk_merge(request):
     return redirect("pr_list")
 
 
-
-
 @require_POST
 def pr_ui_modal_check_merge(request):
     pr_ids = request.POST.getlist("selected_prs")
@@ -275,11 +279,13 @@ def pr_ui_modal_check_merge(request):
         try:
             pr = PullRequest.objects.get(id=pr_id)
             reasons = validate_pr_merge(pr)
-            items.append({
-                "pr": pr,
-                "can_merge": not reasons,
-                "error": "; ".join(reasons),
-            })
+            items.append(
+                {
+                    "pr": pr,
+                    "can_merge": not reasons,
+                    "error": "; ".join(reasons),
+                }
+            )
             if not reasons:
                 mergeable_prs.append(pr)
         except PullRequest.DoesNotExist:
@@ -302,7 +308,6 @@ def pr_ui_modal_execute_merge(request):
         messages.warning(request, "No pull requests selected for merge.")
         return close_modal_and_refresh()
 
-
     merged_count = 0
     errors = []
     for pr_id in pr_ids:
@@ -324,5 +329,3 @@ def pr_ui_modal_execute_merge(request):
         messages.error(request, err)
 
     return close_modal_and_refresh()
-
-
